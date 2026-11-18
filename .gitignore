@@ -1,0 +1,21 @@
+# Local datasets and training artifacts
+/data/
+/runs/
+/weights/
+*.pt
+*.pth
+*.ckpt
+*.zip
+*.tar.gz
+
+# Local credentials
+.env
+.env.*
+*.pem
+*.key
+/.aws/
+
+# Python and Jupyter caches
+/.venv/
+__pycache__/
+.ipynb_checkpoints/
