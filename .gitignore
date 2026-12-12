@@ -2,6 +2,16 @@
 /data/
 /runs/
 /weights/
+/notebooks/archive/
+/notebooks/experiments/
+/showcase/archive/
+/showcase/site/
+/showcase/site-v3/screenshots/
+/reports/archive/
+/reports/academic/
+/reports/DocVision_Proposal_AR.pdf
+/reports/docvision-final-test-assets/
+/research/*.md
 *.pt
 *.pth
 *.ckpt

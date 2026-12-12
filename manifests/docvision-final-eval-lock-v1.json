@@ -1,0 +1,43 @@
+{
+  "model": "E05 YOLOv8n trained on Train-1000 at 960 for 50 epochs",
+  "checkpoint_member": "best.pt",
+  "weight_sha256": "7281251e884e0fa8fa302c7bfb90d537d855e7357a25373d7963ae7afae40739",
+  "decision": "E05 accepted on Val-150; skip YOLOv8s",
+  "selection_evidence": {
+    "archive": "docvision_val150_2u5e8elw.zip",
+    "archive_sha256": "1ffba09763647e75e5100747383198f893d13eb3508178cb779ffffc1b0452ca",
+    "val150_manifest_sha256": "19997dd005986d2889aae6cb0bd138de64fff26ce19c43dc8895ff38aaff9874"
+  },
+  "source_revision": "5e89392376049f4d589ea339ed64468310ed5c3f",
+  "test_selection": {
+    "source_split": "test",
+    "pages": 40,
+    "max_pages_per_document": 1,
+    "minimum_pages_per_class": 3,
+    "seed": 73
+  },
+  "eval": {
+    "ultralytics": "8.4.215",
+    "gpu": "Tesla T4",
+    "split": "test",
+    "imgsz": 640,
+    "rect": false,
+    "batch": 4,
+    "device": 0,
+    "conf": 0.001,
+    "iou": 0.7,
+    "max_det": 300,
+    "augment": false,
+    "half": false,
+    "agnostic_nms": false,
+    "save_txt": true,
+    "save_conf": true,
+    "plots": true
+  },
+  "fixed_recall": {
+    "confidence_min": 0.25,
+    "iou_min": 0.5,
+    "matching": "stable descending confidence; highest-IoU unmatched ground truth of the same class"
+  },
+  "status": "frozen_before_final_test_selection"
+}

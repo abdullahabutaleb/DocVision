@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DocVision is a computer vision research project on document layout detection, from DocLayNet to a held-out evaluation of YOLOv8n.">
+  <link rel="icon" href="data:,">
+  <title>DocVision — Document Layout Detection</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="evidence.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="presentation.js"></script>
+</head>
+<body>
+  <div id="explore">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="masthead">
+      <div class="container masthead-inner">
+        <a class="wordmark" href="#overview" aria-label="DocVision overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>DocVision</a>
+        <nav aria-label="Project sections" class="nav">
+          <a href="#dataset">Data</a><a href="#methods">Process</a><a href="#training">Training</a><a href="#experiments">Experiments</a><a href="#evaluation">Results</a><a href="#errors">Errors</a><a href="#demo">Demo</a><a href="#resources">Resources</a>
+        </nav>
+        <a class="button button-dark present-link" href="#present/1">Presentation</a>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="container cover" id="overview" aria-labelledby="cover-title">
+        <div class="cover-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> Document intelligence / 2026</p>
+          <h1 id="cover-title">See beyond<br>the <em>page.</em></h1>
+          <p class="cover-summary">A page is more than pixels. Explore how DocVision finds 11 kinds of content, learns from annotated documents, and performs on unseen pages.</p>
+          <div class="actions">
+            <a class="button button-primary present-link" href="#present/1">Start presentation <span aria-hidden="true">→</span></a>
+            <a class="button button-outline" href="#dataset">Explore the project <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="cover-detail">DocLayNet v1.1 <span aria-hidden="true">/</span> YOLOv8n E05 <span aria-hidden="true">/</span> 200-page held-out test</p>
+        </div>
+        <figure class="folio">
+          <div class="folio-top">
+            <span class="folio-file"><span class="live-dot" aria-hidden="true"></span> Archive viewer <small>· Library Usage Survey</small></span>
+            <div class="segmented" role="group" aria-label="Demo preview layers">
+              <button type="button" data-cover-layer="original" aria-pressed="false">Original</button>
+              <button type="button" data-cover-layer="prediction" aria-pressed="true">E05 overlay</button>
+            </div>
+          </div>
+          <div class="folio-stage">
+            <div class="folio-frame" data-view="prediction">
+              <img src="assets/demo.jpg" width="616" height="770" alt="Fictional library survey page used in the archived demo">
+              <img class="folio-overlay" src="assets/demo-predictions.png" width="616" height="770" alt="" aria-hidden="true">
+            </div>
+            <span class="folio-tag">Archived E05 prediction</span>
+          </div>
+          <figcaption id="cover-caption">Fictional document · 13 detections in the archived Colab run</figcaption>
+        </figure>
+      </section>
+
+      <div class="result-band" aria-label="Headline results for E05 on Test-200">
+        <div class="container result-band-inner">
+          <p class="band-caption"><strong>Held-out test</strong><small>Frozen E05 · 640 px</small></p>
+          <p><strong data-stat="AP50">78.29%</strong><small>mAP@0.5</small></p>
+          <p><strong data-stat="AP95">55.93%</strong><small>mAP@0.5:0.95</small></p>
+          <p><strong data-count="pages">200</strong><small>Test pages</small></p>
+          <p><strong data-count="documents">109</strong><small>Source documents</small></p>
+        </div>
+      </div>
+
+      <section class="section container" id="dataset" aria-labelledby="dataset-title">
+        <div class="section-intro">
+          <p class="eyebrow">Dataset</p>
+          <h2 id="dataset-title">A page is the input.<br> A document defines the split.</h2>
+          <p>Explore 11 layout classes across document-separated training, validation, and held-out test pages.</p>
+        </div>
+        <div class="editorial-grid">
+          <aside class="notes">
+            <h3>What each split does</h3>
+            <dl class="split-notes">
+              <dt>Train-280 / Train-1000</dt><dd>Fit the Baseline and E05.</dd>
+              <dt>Val-60 / Val-150</dt><dd>Compare seven runs, then confirm E05.</dd>
+              <dt>Test-200</dt><dd>Evaluate the frozen model on unseen pages.</dd>
+            </dl>
+            <a href="https://huggingface.co/datasets/docling-project/DocLayNet-v1.1">Open dataset source</a>
+          </aside>
+          <div class="workbench">
+            <div class="workbench-head">
+              <div><h3>Class coverage</h3><p class="muted" id="coverage-summary" aria-live="polite"></p></div>
+              <div class="controls">
+                <label>Split <select id="split-select"><option>Train-280</option><option selected>Train-1000</option><option>Val-60</option><option>Val-150</option><option>Test-200</option></select></label>
+                <label>Count <select id="coverage-unit"><option value="boxes">Boxes</option><option value="pages">Pages</option><option value="documents">Documents</option></select></label>
+              </div>
+            </div>
+            <div class="bars" id="coverage-bars" role="list" aria-label="Class coverage"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-paper" id="methods" aria-labelledby="methods-title">
+        <div class="container">
+          <div class="section-intro">
+            <p class="eyebrow">Image and label preparation</p>
+            <h2 id="methods-title">Keep the boxes aligned.</h2>
+            <p>Move the slider to compare one original page with its prepared view. The training pipeline uses Ultralytics’ resizing, padding, and augmentation.</p>
+          </div>
+          <div class="method-grid">
+            <figure class="compare">
+              <div class="compare-image" id="compare-image">
+                <img src="assets/preprocessing-source.png" alt="Original DocLayNet training page" width="1025" height="1025" loading="lazy">
+                <img class="compare-overlay" src="assets/preprocessing-prepared.png" alt="Saved Colab output showing the prepared page and its Table and Text boxes" width="387" height="387" loading="lazy">
+                <span class="compare-divider" aria-hidden="true"></span>
+              </div>
+              <label class="range-label">Show prepared page <input id="compare-range" type="range" min="0" max="100" value="53" aria-describedby="compare-caption"></label>
+              <figcaption id="compare-caption">Same training page · Original at left, prepared preview with ground truth at right</figcaption>
+            </figure>
+            <div class="label-panel">
+              <p class="eyebrow">One Table box</p>
+              <h3>From pixels to proportions</h3>
+              <div class="segmented label-tabs" role="group" aria-label="Bounding box format">
+                <button type="button" data-box-format="coco" aria-pressed="true">COCO</button>
+                <button type="button" data-box-format="yolo" aria-pressed="false">YOLO</button>
+              </div>
+              <div class="coordinate-figure">
+                <svg viewBox="0 0 240 170" role="img" aria-labelledby="coordinate-title">
+                  <title id="coordinate-title">Illustration of the selected training box coordinate convention</title>
+                  <rect x="25" y="15" width="170" height="137" class="coordinate-paper"/>
+                  <rect x="72" y="30" width="74" height="21" class="coordinate-box"/>
+                  <circle id="coordinate-point" cx="72" cy="30" r="4"></circle>
+                  <text id="coordinate-anchor" x="81" y="72">top-left origin</text>
+                </svg>
+              </div>
+              <p class="muted" id="format-description" aria-live="polite"></p>
+              <code class="label-value" id="format-value"></code>
+              <p class="footnote">Class IDs shift from 1–11 to 0–10. The same Table box is class 9 in COCO and class 8 in YOLO.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container" id="training" aria-labelledby="training-title">
+        <div class="section-intro">
+          <p class="eyebrow">Model and training</p>
+          <h2 id="training-title">Fine-tuning YOLOv8n.</h2>
+          <p>Both primary runs start from COCO-pretrained YOLOv8n and use AdamW with an initial learning rate of 0.001, batch size 8, and seed 73.</p>
+        </div>
+        <ol class="pipeline" aria-label="YOLO detection pipeline">
+          <li><h3>Backbone</h3><p>Extracts visual features from the page.</p></li>
+          <li><h3>Feature fusion</h3><p>Combines information at different scales.</p></li>
+          <li><h3>Detection head</h3><p>Predicts geometry, class and confidence.</p></li>
+        </ol>
+        <div class="workbench curve-panel">
+          <div class="workbench-head">
+            <div><h3>Archived training curves</h3><p class="muted" id="curve-meta"></p></div>
+            <div class="controls">
+              <label>Run <select id="curve-run"><option>Baseline</option><option selected>E05</option></select></label>
+              <label>Metric <select id="curve-metric"><option value="box_loss">Box loss</option><option value="cls_loss">Classification loss</option><option value="dfl_loss">Distribution focal loss</option><option value="metrics/mAP50(B)">Validation mAP@0.5</option><option value="metrics/mAP50-95(B)">Validation mAP@0.5:0.95</option></select></label>
+            </div>
+          </div>
+          <svg id="training-chart" viewBox="0 0 650 225" role="img" aria-label="Training and validation curve"></svg>
+          <label class="range-label">Inspect epoch <input type="range" min="1" max="50" value="50" id="epoch-range" aria-describedby="epoch-value"></label>
+          <p id="epoch-value" class="tabular" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="section section-paper" id="experiments" aria-labelledby="experiments-title">
+        <div class="container">
+          <div class="section-intro">
+            <p class="eyebrow">Experiments and selection</p>
+            <h2 id="experiments-title">Seven runs. One frozen model.</h2>
+            <p>All checkpoints were compared on the same Val-60 pages at 640 pixels. E05 passed its selection checks and was confirmed separately on Val-150.</p>
+          </div>
+          <div class="editorial-grid">
+            <aside class="notes decisions">
+              <h3>Why E05?</h3>
+              <p><strong>E06</strong> missed both AP criteria.</p>
+              <p><strong>E07</strong> improved both AP scores. Its Precision dropped <b id="precision-drop"></b> percentage points against a <b id="precision-limit"></b>-point allowance.</p>
+              <p><strong>Val-150</strong> confirmation gave E05 a 20.48 percentage-point gain in fixed-threshold Micro Recall against E04.</p>
+            </aside>
+            <div class="workbench">
+              <div class="workbench-head">
+                <div><h3>Val-60 comparison</h3><p class="muted">Archived standalone evaluations</p></div>
+                <div class="controls"><label>Metric <select id="experiment-metric"><option>mAP50</option><option>mAP50-95</option><option>Precision</option><option>Recall</option><option>Micro Recall@0.25</option><option>Macro Recall@0.25</option></select></label></div>
+              </div>
+              <div class="bars experiment-bars" id="experiment-bars" role="list" aria-label="Experiment comparison"></div>
+              <details class="ledger">
+                <summary>View all configurations and scores</summary>
+                <div class="table-scroll" tabindex="0" aria-label="Experiment results table">
+                  <table id="experiment-table"><caption>Validation scores at 640 pixels</caption></table>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container" id="evaluation" aria-labelledby="evaluation-title">
+        <div class="section-intro">
+          <p class="eyebrow">Final evaluation</p>
+          <h2 id="evaluation-title">Test-200 measures the frozen E05.</h2>
+          <p>200 pages, 109 documents, and 3,467 annotated objects. The intervals use 2,000 document bootstrap samples.</p>
+        </div>
+        <div class="evaluation-summary" id="test-scores" aria-label="Archived Test-200 scores and confidence intervals"></div>
+        <div class="workbench">
+          <div class="workbench-head">
+            <div><h3>Performance by class</h3><p class="muted">Test-200 · 11 classes</p></div>
+            <div class="controls"><label>Metric <select id="class-metric"><option value="AP50">AP@0.5</option><option value="AP95">AP@0.5:0.95</option><option value="P">Precision</option><option value="R">Recall</option><option value="fixed_recall">Recall at confidence 0.25</option></select></label></div>
+          </div>
+          <div class="bars" id="class-bars" role="list" aria-label="Test-200 results by class"></div>
+        </div>
+      </section>
+
+      <section class="section section-paper" id="errors" aria-labelledby="errors-title">
+        <div class="container">
+          <div class="section-intro">
+            <p class="eyebrow">Error analysis</p>
+            <h2 id="errors-title">Look closely at the misses.</h2>
+            <p>Classification can be wrong even when boxes overlap. The gallery pairs archived E05 predictions with the original annotations.</p>
+          </div>
+          <p class="error-totals" id="error-totals"></p>
+          <div class="gallery-grid">
+            <figure class="gallery-figure">
+              <div class="document-view" id="gallery-view">
+                <img id="gallery-image" src="assets/test-page-1.png" width="1025" height="1025" alt="A held-out statutory instrument page" loading="lazy">
+                <svg id="gallery-overlay" viewBox="0 0 1000 1000" aria-label="Ground truth and archived model boxes" role="img"></svg>
+              </div>
+              <figcaption>Test-200 · Archived E05 detections at 640 pixels</figcaption>
+            </figure>
+            <div class="gallery-controls">
+              <h3>Bounding box explorer</h3>
+              <label>Page <select id="gallery-page"></select></label>
+              <label>Class <select id="gallery-class"><option value="all">All classes</option></select></label>
+              <fieldset class="toggle-field">
+                <legend>Visible layers</legend>
+                <label><input id="show-truth" type="checkbox" checked><i class="line-key truth-key" aria-hidden="true"></i> Ground truth</label>
+                <label><input id="show-predictions" type="checkbox" checked><i class="line-key pred-key" aria-hidden="true"></i> Model predictions</label>
+              </fieldset>
+              <label>Archived example <select id="gallery-case"><option value="">Browse visible boxes</option></select></label>
+              <label>Inspect box <select id="gallery-box"></select></label>
+              <p class="gallery-info" id="gallery-info" aria-live="polite"></p>
+              <p class="footnote">Browse uses confidence ≥ 0.25. The low-confidence example exposes its recorded box below that cutoff. Ground truth has no confidence score.</p>
+            </div>
+          </div>
+          <details class="ledger matrix-panel" id="matrix-panel">
+            <summary>Explore the confusion matrix</summary>
+            <p class="muted" id="matrix-help">Rows are predicted classes and columns are actual classes. The archived validator used a confidence floor of 0.001. Select a cell or move between cells with the arrow keys.</p>
+            <p id="matrix-inspection" class="matrix-readout" aria-live="polite"></p>
+            <div class="table-scroll" tabindex="0" aria-label="Scrollable confusion matrix">
+              <table id="matrix" aria-describedby="matrix-help"><caption>Test-200 confusion matrix · raw counts</caption></table>
+            </div>
+          </details>
+          <p class="limitation"><strong>What the sample supports.</strong> Test-200 has no manual pages and only two patent pages. The scores describe this curated mix of documents.</p>
+        </div>
+      </section>
+
+      <section class="section" id="demo" aria-labelledby="demo-title">
+        <div class="container demo-grid">
+          <div class="section-intro">
+            <p class="eyebrow">Interactive demo</p>
+            <h2 id="demo-title">Try a new page in Colab.</h2>
+            <p>This saved E05 result shows the expected output. The notebook runs the detector on a page you provide.</p>
+            <ol class="run-steps">
+              <li>Open the official project notebook in Colab.</li>
+              <li>Run setup to fetch verified DocLayNet pages from the official source and download E05 artifacts, or upload verified local ZIPs.</li>
+              <li>Run the notebook on CPU, then upload your page as <code>demo.jpg</code> and run cell 08.1 again.</li>
+            </ol>
+            <a class="button button-primary" href="https://colab.research.google.com/github/abdullahabutaleb/DocVision/blob/v1.0.0/notebooks/docvision_final_simple.ipynb">Open in Colab</a>
+            <p class="footnote">Colab requires internet. Source pages come from DocLayNet; E05 artifacts come from Release v1.0.0.</p>
+          </div>
+          <figure class="demo-sheet">
+            <img src="assets/demo-predictions.png" alt="Saved E05 result showing 13 detections on a fictional survey" width="616" height="770" loading="lazy">
+            <figcaption>Archived E05 prediction · Fictional document · 13 boxes</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section section-paper" id="resources" aria-labelledby="resources-title">
+        <div class="container">
+          <div class="section-intro">
+            <p class="eyebrow">Conclusion and resources</p>
+            <h2 id="resources-title">The evidence behind DocVision.</h2>
+            <p>E05 improved AP on the shared validation set. The held-out test estimates performance on unseen documents. More independent examples of classes such as Footnote would strengthen the next evaluation.</p>
+          </div>
+          <dl class="resource-list">
+            <div><dt>Project repository</dt><dd><a href="https://github.com/abdullahabutaleb/DocVision">DocVision on GitHub</a><span>Source and reproduction instructions</span></dd></div>
+            <div><dt>Official notebook</dt><dd><a class="resource-action" href="assets/docvision_final_simple.ipynb" download>Download notebook ↗</a><span>Project file · available offline</span></dd></div>
+            <div><dt>Final report</dt><dd><a class="resource-action" href="assets/DocVision_Final_Report.pdf" download>Download report ↗</a><span>Six-page PDF · available offline</span></dd></div>
+            <div><dt>Dataset and license</dt><dd><a href="https://huggingface.co/datasets/docling-project/DocLayNet-v1.1">DocLayNet v1.1</a> · <a href="https://cdla.dev/permissive-1-0/">CDLA-Permissive-1.0</a></dd></div>
+            <div><dt>Model artifacts</dt><dd><a href="https://github.com/abdullahabutaleb/DocVision/releases/tag/v1.0.0">Release v1.0.0</a><span>Verified E05 checkpoint and results</span></dd></div>
+            <div><dt>References</dt><dd><a href="https://arxiv.org/abs/2206.01062">DocLayNet paper</a> · <a href="https://docs.ultralytics.com/models/yolov8/">YOLOv8</a> · <a href="https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html">OpenCV</a></dd></div>
+          </dl>
+        </div>
+      </section>
+    </main>
+    <footer class="container site-footer"><a class="wordmark" href="#overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>DocVision</a><span>Document layout detection · Research showcase</span></footer>
+  </div>
+
+  <main id="presentation" class="presentation" hidden aria-label="Presentation mode">
+    <div class="presentation-top">
+      <a href="#overview" id="presentation-exit">Exit presentation</a>
+      <label>Slide <select id="slide-jump">
+        <option value="1">1 · Overview</option><option value="2">2 · Dataset</option>
+        <option value="3">3 · Preparation</option><option value="4">4 · Model</option>
+        <option value="5">5 · Selection</option><option value="6">6 · Evaluation</option>
+        <option value="7">7 · Error analysis</option><option value="8">8 · Demo</option>
+        <option value="9">9 · Conclusion</option>
+      </select></label>
+      <button class="button button-outline" id="fullscreen" type="button">Fullscreen</button>
+    </div>
+    <div class="presentation-stage">
+      <section class="scene split-scene" data-slide="1">
+        <div><p class="eyebrow">Project overview</p><h1 tabindex="-1">See beyond the page.</h1><p>DocVision detects 11 document layout classes with YOLOv8n.</p></div>
+        <figure><img src="assets/demo-predictions.png" width="616" height="770" alt="Archived layout detections on a fictional survey" loading="lazy"><figcaption>Archived E05 prediction</figcaption></figure>
+      </section>
+      <section class="scene" data-slide="2" hidden>
+        <p class="eyebrow">Dataset</p><h1 tabindex="-1">Split by document.</h1>
+        <div class="slide-proofs"><div><strong>1,000</strong><span>E05 training pages</span></div><div><strong>60 + 150</strong><span>Comparison and confirmation</span></div><div><strong>200</strong><span>Held-out test pages</span></div></div>
+        <p>Source splits and document checks keep Test-200 independent of model selection.</p>
+      </section>
+      <section class="scene split-scene" data-slide="3" hidden>
+        <div><p class="eyebrow">Preparation</p><h1 tabindex="-1">Change the image. Keep the geometry.</h1><p>Convert to RGB, resize, scale pixels, and keep the box coordinates relative to the image.</p><p class="tabular">1025 × 1025 → 640 × 640</p></div>
+        <figure><img src="assets/preprocessing-prepared.png" width="387" height="387" alt="The notebook's prepared training page with Table and Text ground truth" loading="lazy"><figcaption>Saved OpenCV example · Ground truth</figcaption></figure>
+      </section>
+      <section class="scene" data-slide="4" hidden>
+        <p class="eyebrow">Model and training</p><h1 tabindex="-1">From pixels to predictions.</h1>
+        <div class="slide-proofs"><div><strong>01</strong><span>Backbone extracts features</span></div><div><strong>02</strong><span>Feature fusion combines scales</span></div><div><strong>03</strong><span>Head predicts boxes and classes</span></div></div>
+        <p>YOLOv8n starts from pretrained weights. Baseline and E05 use AdamW, batch 8, and seed 73.</p>
+      </section>
+      <section class="scene selection-scene" data-slide="5" hidden>
+        <div>
+          <p class="eyebrow">Experiments and selection · Val-60</p>
+          <h1 tabindex="-1">E05 passed the selection protocol.</h1>
+          <p>E07 scored higher on AP, but missed the Precision gate that was fixed in advance.</p>
+          <div class="slide-proofs two compact-proofs">
+            <div><strong id="slide-precision-drop">—</strong><span>Precision drop · pp</span></div>
+            <div><strong id="slide-precision-limit">—</strong><span>Allowed drop · pp</span></div>
+          </div>
+        </div>
+        <div class="slide-chart-card">
+          <div class="presentation-experiments" id="slide-experiment-bars" role="list" aria-label="E01 to E07 validation mAP at 0.5"></div>
+          <p class="chart-legend"><span><i class="legend-swatch chosen"></i>Selected</span><span><i class="legend-swatch missed"></i>Higher AP, gate missed</span></p>
+        </div>
+      </section>
+      <section class="scene evaluation-scene" data-slide="6" hidden>
+        <div>
+          <p class="eyebrow">Final evaluation</p><h1 tabindex="-1">Tested on unseen pages.</h1>
+          <div class="slide-proofs four"><div><strong data-stat="P">72.81%</strong><span>Precision</span></div><div><strong data-stat="R">71.72%</strong><span>Recall</span></div><div><strong data-stat="AP50">78.29%</strong><span>mAP@0.5</span></div><div><strong data-stat="AP95">55.93%</strong><span>mAP@0.5:0.95</span></div></div>
+          <p>Test-200 · 200 pages · 109 documents · 3,467 annotated objects across 11 classes.</p>
+        </div>
+        <div class="slide-chart-card class-ap-card"><h2>AP@0.5 by class</h2><div id="slide-class-bars" class="presentation-experiments" role="list" aria-label="Final AP at 0.5 by class"></div><p class="chart-legend"><span><i class="legend-swatch chosen"></i>Class AP</span><span id="slide-weakest-class">—</span></p></div>
+      </section>
+      <section class="scene split-scene matrix-scene" data-slide="7" hidden>
+        <div><p class="eyebrow">Error analysis</p><h1 tabindex="-1">Where E05 errs.</h1><p>Archived Test-200 confusion matrix. Rows are predictions; columns are ground truth. The background row shows missed objects.</p><p class="footnote">Test-200 · Validator confidence floor 0.001</p></div>
+        <figure><img src="assets/test-confusion-matrix.png" width="3000" height="2250" alt="Archived Test-200 confusion matrix for E05" loading="lazy"><figcaption>Archived Test-200 confusion matrix · E05</figcaption></figure>
+      </section>
+      <section class="scene split-scene" data-slide="8" hidden>
+        <div><p class="eyebrow">Demo</p><h1 tabindex="-1">See what E05 detected.</h1><p>Saved prediction on a fictional survey. The official notebook can run E05 on a new document.</p><a class="button button-primary" href="https://colab.research.google.com/github/abdullahabutaleb/DocVision/blob/v1.0.0/notebooks/docvision_final_simple.ipynb">Open in Colab</a><p class="footnote">Requires internet</p></div>
+        <figure><img src="assets/demo-predictions.png" width="616" height="770" alt="Archived E05 prediction on the library survey" loading="lazy"><figcaption>Archived prediction · 13 detections</figcaption></figure>
+      </section>
+      <section class="scene" data-slide="9" hidden>
+        <p class="eyebrow">Conclusion and next step</p><h1 tabindex="-1">Useful results, with a defined scope.</h1>
+        <p>E05 detects layout on held-out pages. The evaluation reflects a curated set with no manuals and few patents. Next, measure how it handles a broader document mix.</p>
+        <a class="button button-primary" href="#evaluation">Explore the evaluation</a>
+      </section>
+    </div>
+    <div class="presentation-bottom">
+      <button type="button" class="button button-outline" id="previous-slide">Previous</button>
+      <p><span id="slide-progress-segments" class="slide-progress-segments" aria-hidden="true"></span><small class="keyboard-hint">← → or Space · </small><span id="slide-progress" aria-live="polite">1 of 9</span></p>
+      <button type="button" class="button button-dark" id="next-slide">Next</button>
+    </div>
+    <p class="presentation-status" id="presentation-status" aria-live="polite"></p>
+  </main>
+  <noscript><p class="container">Enable JavaScript to use the charts and presentation controls. Project summaries remain readable.</p></noscript>
+</body>
+</html>
