@@ -1,0 +1,3 @@
+4f12cab1378b1b1564bdd77664e1ee16a408bb3703a611f91fa6c1e02239292d  docvision-yolo11s-best.pt
+d25830ffc2c7950ac19bac808dd6bb2ce1819d67c3e2cf9aa83d1ae93966b321  docvision-v2-presentation.zip
+386bd9caec28e89bd5dd5d2776f27f1c151f325efd2a8a1a02556ce429e0b7e4  docvision-v2-reproduction.zip
