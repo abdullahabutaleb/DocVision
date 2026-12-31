@@ -1,0 +1,180 @@
+{
+  "status": "frozen-before-inference",
+  "generator": "research/generate_demo_documents.py",
+  "frozen_date": "2026-12-30",
+  "source": "six original synthetic documents authored for DocVision; no third-party assets",
+  "split_role": "demo_only",
+  "in_dataset": false,
+  "notebook_demo_selection": [
+    "financial_report",
+    "scientific_paper",
+    "legal_document"
+  ],
+  "class_semantics": {
+    "Title": "main document heading",
+    "Text": "paragraph or body text block",
+    "Section-header": "heading introducing a section",
+    "Formula": "mathematical expression",
+    "Picture": "figure, chart, diagram or illustration",
+    "Caption": "text describing a figure or table",
+    "Table": "tabular data region",
+    "Footnote": "small explanatory note tied to page content",
+    "List-item": "one item in a list or numbered procedure",
+    "Page-header": "repeated or identifying content at the page top",
+    "Page-footer": "repeated or identifying content at the page bottom"
+  },
+  "class_coverage": [
+    "Caption",
+    "Footnote",
+    "Formula",
+    "List-item",
+    "Page-footer",
+    "Page-header",
+    "Picture",
+    "Section-header",
+    "Table",
+    "Text",
+    "Title"
+  ],
+  "documents": [
+    {
+      "id": "financial_report",
+      "title": "Financial Report",
+      "pdf": "financial_report.pdf",
+      "png": "financial_report.png",
+      "classes": [
+        "Title",
+        "Text",
+        "Section-header",
+        "Table",
+        "Picture",
+        "Caption",
+        "Footnote",
+        "Page-header",
+        "Page-footer"
+      ],
+      "sha256_pdf": "d9be2cefe6d80632d1321b67dfaac00c3dd3dd2d3c2aeb474df9f82e47b5d75f",
+      "sha256_png": "e225728ddadc18d3989c7e451fc754761d9514002389ddc27fb6f8af6adaf335",
+      "split_role": "demo_only",
+      "in_dataset": false,
+      "width": 1654,
+      "height": 2339
+    },
+    {
+      "id": "scientific_paper",
+      "title": "Scientific Paper",
+      "pdf": "scientific_paper.pdf",
+      "png": "scientific_paper.png",
+      "classes": [
+        "Title",
+        "Text",
+        "Section-header",
+        "Formula",
+        "Picture",
+        "Caption",
+        "Footnote",
+        "Page-header",
+        "Page-footer"
+      ],
+      "sha256_pdf": "336c6b452998583234b46f5d845ebefff9f2a254245adf0a38dfbcc9545522a8",
+      "sha256_png": "a1baa3a92f4ecd11f229ef695eef2f8424e09a714080786ec6f25e7ec10ade61",
+      "split_role": "demo_only",
+      "in_dataset": false,
+      "width": 1654,
+      "height": 2339
+    },
+    {
+      "id": "technology_magazine",
+      "title": "Technology Magazine",
+      "pdf": "technology_magazine.pdf",
+      "png": "technology_magazine.png",
+      "classes": [
+        "Title",
+        "Text",
+        "Section-header",
+        "Picture",
+        "Caption",
+        "List-item",
+        "Footnote",
+        "Page-header",
+        "Page-footer"
+      ],
+      "sha256_pdf": "c46d3a6435da90be8dc7c8db6b7b54d11427e5c085d483b86d76191384187451",
+      "sha256_png": "09510f7c05d80a89cee372048eea11c5e450109a72266056d99df36281fc691a",
+      "split_role": "demo_only",
+      "in_dataset": false,
+      "width": 1654,
+      "height": 2339
+    },
+    {
+      "id": "legal_document",
+      "title": "Legal Document",
+      "pdf": "legal_document.pdf",
+      "png": "legal_document.png",
+      "classes": [
+        "Title",
+        "Text",
+        "Section-header",
+        "Table",
+        "List-item",
+        "Footnote",
+        "Page-header",
+        "Page-footer"
+      ],
+      "sha256_pdf": "a2f6e5dd7079c71cfe61eca0937a2cdfe52085f8d40521c4731fb5d5ad3f29a1",
+      "sha256_png": "2ef5f8258c345f1e289d9f6e5571f559ada9e4eb9e48471e54bbda700f324fa0",
+      "split_role": "demo_only",
+      "in_dataset": false,
+      "width": 1654,
+      "height": 2339
+    },
+    {
+      "id": "user_manual",
+      "title": "User Manual",
+      "pdf": "user_manual.pdf",
+      "png": "user_manual.png",
+      "classes": [
+        "Title",
+        "Text",
+        "Section-header",
+        "Picture",
+        "Caption",
+        "List-item",
+        "Table",
+        "Footnote",
+        "Page-header",
+        "Page-footer"
+      ],
+      "sha256_pdf": "13cbfbbb4590011fd19ef1e75cc7d4caaa87b5f495d722c2d6749895a48e5d3d",
+      "sha256_png": "9aac1da8b341b9ca87bb085d25aeaed52d03830712e190faadcdd54c819f907d",
+      "split_role": "demo_only",
+      "in_dataset": false,
+      "width": 1654,
+      "height": 2339
+    },
+    {
+      "id": "university_document",
+      "title": "University Document",
+      "pdf": "university_document.pdf",
+      "png": "university_document.png",
+      "classes": [
+        "Title",
+        "Text",
+        "Section-header",
+        "Table",
+        "List-item",
+        "Picture",
+        "Caption",
+        "Footnote",
+        "Page-header",
+        "Page-footer"
+      ],
+      "sha256_pdf": "c6245536c91565ec84ec875579f6275bdc475295782d893022a9a1937a7e7cbb",
+      "sha256_png": "c966f2956725c3d7625b5de1405315bfcf3bed6e1a91c5069064a13cb8b2c6ec",
+      "split_role": "demo_only",
+      "in_dataset": false,
+      "width": 1654,
+      "height": 2339
+    }
+  ]
+}

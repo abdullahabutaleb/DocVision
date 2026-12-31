@@ -3,6 +3,9 @@ name: Publish DocVision site
 on:
   push:
     branches: [master]
+    paths:
+      - showcase/site-v4/**
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
@@ -23,8 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
-          path: showcase/site-v3
+          path: showcase/site-v4
       - id: deployment
         uses: actions/deploy-pages@v4

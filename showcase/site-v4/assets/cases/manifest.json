@@ -1,0 +1,121 @@
+[
+  {
+    "image": "01_incorrect_class_prediction_f8c907eb3b23.png",
+    "width": 2108,
+    "height": 1181,
+    "description": "Text predicted over a List-item region",
+    "truth": "case-01-truth.png",
+    "prediction": "case-01-prediction.png",
+    "cropWidth": 215,
+    "cropHeight": 374,
+    "explanation": "High-confidence Text predictions overlap List-item ground truth regions; the predicted class is wrong despite strong spatial overlap.",
+    "cropBounds": [
+      154,
+      419,
+      369,
+      793
+    ]
+  },
+  {
+    "image": "02_poor_localization_13dc6c907aa0.png",
+    "width": 2108,
+    "height": 1181,
+    "description": "Table and Picture regions with poor overlap",
+    "truth": "case-02-truth.png",
+    "prediction": "case-02-prediction.png",
+    "cropWidth": 507,
+    "cropHeight": 727,
+    "explanation": "Several Table and Picture predictions exist but their same-class IoU is below 0.50; the page also has unmatched ground-truth boxes.",
+    "cropBounds": [
+      515,
+      63,
+      1022,
+      790
+    ]
+  },
+  {
+    "image": "03_duplicate_detections_3e9e3bd34b6a.png",
+    "width": 2108,
+    "height": 1181,
+    "description": "Duplicate boxes around a Formula",
+    "truth": "case-03-truth.png",
+    "prediction": "case-03-prediction.png",
+    "cropWidth": 501,
+    "cropHeight": 145,
+    "explanation": "Multiple Formula predictions overlap an already matched Formula region, so they are counted as duplicate false positives.",
+    "cropBounds": [
+      44,
+      724,
+      545,
+      869
+    ]
+  },
+  {
+    "image": "04_false_detection_and_miss_092861e24f25.png",
+    "width": 2108,
+    "height": 1181,
+    "description": "False detections and a missed Title",
+    "truth": "case-04-truth.png",
+    "prediction": "case-04-prediction.png",
+    "cropWidth": 361,
+    "cropHeight": 153,
+    "explanation": "The page has high-confidence predictions with no qualifying ground-truth match and a Title ground-truth object whose saved prediction stayed below the diagnostic confidence threshold.",
+    "cropBounds": [
+      23,
+      444,
+      384,
+      597
+    ]
+  },
+  {
+    "image": "05_missed_detections_55daf121f578.png",
+    "width": 2108,
+    "height": 1181,
+    "description": "Missed Section-header and Picture regions",
+    "truth": "case-05-truth.png",
+    "prediction": "case-05-prediction.png",
+    "cropWidth": 366,
+    "cropHeight": 124,
+    "explanation": "Two ground-truth objects (Section-header and Picture) have no qualifying match at confidence >= 0.25; only low-confidence evidence is available.",
+    "cropBounds": [
+      27,
+      94,
+      393,
+      218
+    ]
+  },
+  {
+    "image": "06_title_localization_46bb267d1422.png",
+    "width": 2108,
+    "height": 1181,
+    "description": "Title localization below IoU 0.50",
+    "truth": "case-06-truth.png",
+    "prediction": "case-06-prediction.png",
+    "cropWidth": 845,
+    "cropHeight": 531,
+    "explanation": "Title predictions are present but their IoU values remain below 0.50, and one Title ground-truth object is unmatched.",
+    "cropBounds": [
+      116,
+      0,
+      961,
+      531
+    ]
+  },
+  {
+    "image": "07_footnote_classification_6600f397f35e.png",
+    "width": 2108,
+    "height": 1181,
+    "description": "Footnote confused with Text",
+    "truth": "case-07-truth.png",
+    "prediction": "case-07-prediction.png",
+    "cropWidth": 869,
+    "cropHeight": 309,
+    "explanation": "A Footnote prediction overlaps a different-class ground-truth region at high IoU, so it is a class error under the approved protocol.",
+    "cropBounds": [
+      78,
+      241,
+      947,
+      550
+    ]
+  }
+]

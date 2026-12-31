@@ -1,5 +1,13 @@
 # Third-party notices
 
+## Phase 3 website and E05 service
+
+The E05 service uses Ultralytics 8.4.215 under AGPL-3.0. Its [corresponding source and notices](hosting/railway-e05/) are included in the repository and offered by the running service at `/source`. See [Ultralytics licensing](https://www.ultralytics.com/license).
+
+DocLayNet is provided by IBM / DS4SD under CDLA-Permissive-1.0. The website's [data notices](showcase/site-v4/assets/notices/DATA_NOTICES.md) identify the source and changes to the displayed figures. IBM Plex font notices are included in [the font directory](showcase/site-v4/fonts/).
+
+## Historical site notices
+
 ## Ultralytics YOLO
 
 DocVision uses Ultralytics YOLO 8.4.215 and fine-tuned YOLOv8n E05 weights. Ultralytics code, models, and fine-tuned weights are subject to AGPL-3.0. See [Ultralytics licensing](https://www.ultralytics.com/license) and the [upstream source](https://github.com/ultralytics/ultralytics). The project source, notebook, training and evaluation configuration, and inference code must accompany any public E05 weight distribution under AGPL-3.0. Preserve upstream notices and provide the complete corresponding source, including modifications, if any.

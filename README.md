@@ -1,13 +1,23 @@
 # DocVision
 
-DocVision detects 11 document layout classes using DocLayNet v1.1 and a frozen YOLOv8n checkpoint, E05. E05 was selected on Val-60 and Val-150, then evaluated on the final held-out Test-200 set (200 pages, 109 documents, 3,467 boxes). Its Test-200 precision is 72.8%, recall 71.7%, mAP@0.5 78.3%, and mAP@0.5:0.95 55.9%. The earlier 40-page E05 test is historical evidence, not the final result.
+DocVision detects document layout regions in a page image. The final Phase 3 model is the frozen E05 YOLO11s checkpoint. The [official website](https://abdullahabutaleb.github.io/DocVision/) presents Home, Research and Live Studio.
 
-The [six-page public report](reports/DocVision_Final_Report.pdf), [Colab notebook](notebooks/docvision_final_simple.ipynb), and [v3 showcase](showcase/site-v3/index.html) are the canonical presentation. The notebook defaults to CPU display and inference; its four optional training/evaluation switches remain `False`. On a clean Colab runtime it fetches the sample from the pinned official DocLayNet source and downloads the SHA-256-verified model evidence from [v1.0.0 Release](https://github.com/abdullahabutaleb/DocVision/releases/tag/v1.0.0). Manual upload of the verified local dataset or artifact ZIP remains available.
+## Final results
 
-[Open the v1.0.0 notebook in Colab](https://colab.research.google.com/github/abdullahabutaleb/DocVision/blob/v1.0.0/notebooks/docvision_final_simple.ipynb).
+The independent project holdout, Test-300, contains 300 pages. The saved E05 results are Precision 88.52%, Recall 84.99%, mAP50 90.00% and mAP50–95 76.17%. E05 was selected using validation results (mAP50 85.06%). Test-300 was held out from the original DocLayNet training partition. The site displays saved evaluation results and does not rerun the test.
 
-The dataset source is [DocLayNet v1.1 at pinned revision `5e89392376049f4d589ea339ed64468310ed5c3f`](https://huggingface.co/datasets/docling-project/DocLayNet-v1.1/tree/5e89392376049f4d589ea339ed64468310ed5c3f). [The source manifest](manifests/doclaynet-v1.1.json), [fetch script](research/scripts/fetch_doclaynet_sample.py), and [staging script](research/scripts/stage_doclaynet_sample.py) pin the selected pages, verify decoded RGB fingerprints, and convert COCO boxes to YOLO labels. [The archive verifier](research/scripts/verify_release_dataset.py) checks the locally held archive's split membership, source image bytes, class IDs, and YOLO boxes. No dataset pages are rehosted by this Release.
+## Project structure
 
-The project code and E05 weights use [AGPL-3.0](LICENSE) to meet [Ultralytics' licensing requirements](https://www.ultralytics.com/license). See [third-party notices](THIRD_PARTY_NOTICES.md) for DocLayNet and fonts. Model weights are not included in Git; the verified artifact ZIP is the proposed Release asset. The E05 artifact contains the unchanged `improved_e05/weights/best.pt` and `improved_e05/args.yaml`; the notebook contains training, validation, final-test, and inference cells. The frozen selection protocol is in [the evaluation lock](manifests/docvision-final-eval-lock-v1.json), and the Test-200 lock is in the artifact archive. To reproduce optional runs, open the notebook on a GPU, enable the desired `rerun_*` switches one at a time, and supply the named Train-1000, Val-150, or Test-200 archives when requested; these optional archives remain local and are not Release v1.0.0 assets. The same pinned source and manifests can be used to reconstruct them. The default path never retrains or reevaluates.
+- `showcase/site-v4/` is the published static website, including the six original demo documents and clearly labeled saved predictions.
+- `hosting/railway-e05/` contains the FastAPI inference service, pinned dependencies, Dockerfile, licenses and corresponding source.
+- `.github/workflows/pages.yml` deploys the site to GitHub Pages.
+- `docs/phase3-deployment.md` describes deployment, health checks and offline behavior.
+- Earlier notebooks, reports, site source and releases remain available as historical project records.
 
-Only the canonical notebook, public report, v3 site, selected manifests, and necessary source scripts belong in the public repository. The academic report with Student ID is stored locally in `reports/academic/` and excluded from Git. `notebooks/archive/`, `notebooks/experiments/`, `showcase/archive/`, `showcase/site/`, `reports/archive/`, `data/`, and `runs/` are local historical or binary artifacts and are excluded from the public Git selection. Keep their local originals intact.
+## Live Studio
+
+The Studio accepts JPEG and PNG pages. Live inference requires the E05 API to be running. When it is unavailable, the six original demos can show saved E05 predictions labeled as precomputed. Custom uploads are never given simulated predictions.
+
+## Artifacts and licensing
+
+The frozen checkpoint and public Phase 3 artifacts are in the [Phase 3 E05 release](https://github.com/abdullahabutaleb/DocVision/releases/tag/v3.0.0-phase3-e05). The backend checks the checkpoint SHA-256 and exact class order on startup. See [deployment instructions](docs/phase3-deployment.md), [third-party notices](THIRD_PARTY_NOTICES.md), [AGPL-3.0](LICENSE), and the [source recovery limitation](showcase/site-v4/assets/notices/SOURCE_RECOVERY_AND_SCOPE.md). The original standalone evaluation and correction wrappers were not recovered. No claim of bit-for-bit historical training reproducibility is made.

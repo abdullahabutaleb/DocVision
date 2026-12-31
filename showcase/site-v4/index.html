@@ -1,0 +1,663 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#E5E9ED"><meta name="description" content="DocVision Phase 3 presents document layout detection research and frozen E05 inference."><title>DocVision — Document Layout Detection</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="fonts/fonts.css"><style>
+:root{
+  --paper:#E5E9ED; --sheet:#F8F9FA; --ink:#0F1C2E; --blue:#5CB9E2; --signal:#EE5A36;
+  --ink-70:color-mix(in srgb,var(--ink) 72%,transparent);
+  --ink-50:color-mix(in srgb,var(--ink) 52%,transparent);
+  --ink-15:color-mix(in srgb,var(--ink) 15%,transparent);
+  --ink-08:color-mix(in srgb,var(--ink) 8%,transparent);
+  --blue-15:color-mix(in srgb,var(--blue) 18%,transparent);
+  --sheet-70:color-mix(in srgb,var(--sheet) 70%,transparent);
+  --sheet-50:color-mix(in srgb,var(--sheet) 50%,transparent);
+  --sheet-15:color-mix(in srgb,var(--sheet) 14%,transparent);
+  --ease:cubic-bezier(.7,0,.25,1);
+  --out:cubic-bezier(.2,.8,.2,1);
+  --wrap:1320px;
+  --gut:clamp(20px,4vw,56px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+#p-studio .seg{background:transparent;border-color:var(--sheet-15)}
+#p-studio .seg button{color:var(--sheet-70)}
+#p-studio .seg button[aria-pressed="true"]{background:var(--sheet);color:var(--ink)}
+html{background:var(--paper);scroll-behavior:smooth}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.55;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+.eyebrow{font-family:'IBM Plex Mono';font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-70);display:flex;gap:10px;align-items:center}
+.eyebrow::before{content:'';width:10px;height:10px;border:1.5px solid var(--blue);display:inline-block}
+.dark .eyebrow{color:var(--sheet-70)}
+h1,h2,h3{font-weight:600;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
+h2{font-size:clamp(34px,5vw,68px)}
+h3{font-size:clamp(22px,2.2vw,30px);letter-spacing:-.015em;line-height:1.15}
+p{text-wrap:pretty}
+.lead{font-size:clamp(17px,1.4vw,20px);color:var(--ink-70);max-width:62ch;line-height:1.6}
+.dark .lead{color:var(--sheet-70)}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;font-weight:500;font-size:15px;border-radius:2px;transition:transform .25s var(--out),background .25s,color .25s;text-decoration:none}
+.btn-ink{background:var(--ink);color:var(--sheet)}
+.btn-ink:hover{transform:translateY(-2px)}
+.btn-blue{background:var(--blue);color:var(--ink)}
+.btn-blue:hover{transform:translateY(-2px)}
+.btn-line{border:1px solid currentColor}
+.btn-line:hover{background:var(--ink);color:var(--sheet)}
+.dark .btn-line:hover{background:var(--sheet);color:var(--ink)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.arrow{transition:transform .25s var(--out)}
+.btn:hover .arrow,.link:hover .arrow{transform:translateX(4px)}
+.link{display:inline-flex;gap:8px;align-items:center;font-weight:500;text-decoration:none;border-bottom:1px solid var(--ink-15);padding-bottom:2px}
+.chip{font-family:'IBM Plex Mono';font-size:12px;letter-spacing:.04em;padding:4px 8px;border:1px solid var(--ink-15);border-radius:2px;white-space:nowrap}
+.dark .chip{border-color:var(--sheet-15)}
+.chip-sig{border-color:var(--signal);color:var(--signal)}
+.chip-blue{border-color:var(--blue);color:var(--blue)}
+
+/* header */
+.top{position:fixed;inset:0 0 auto 0;z-index:50;height:64px;display:flex;align-items:center;background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--ink-08);transition:background .4s,color .4s,border-color .4s}
+body.is-dark .top{background:color-mix(in srgb,var(--ink) 86%,transparent);color:var(--sheet);border-color:var(--sheet-15)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;width:100%}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;letter-spacing:-.02em;text-decoration:none}
+.brand-mark{width:22px;height:26px;position:relative;background:var(--sheet);border:1px solid var(--ink-15)}
+body.is-dark .brand-mark{border-color:transparent}
+.brand-mark i{position:absolute;left:3px;right:3px;border:1.5px solid var(--blue)}
+.brand-mark i:nth-child(1){top:3px;height:5px}
+.brand-mark i:nth-child(2){top:10px;height:9px;right:9px}
+.brand-mark i:nth-child(3){top:10px;height:9px;left:15px}
+nav.main{display:flex;gap:4px;align-items:center}
+nav.main a{font-size:14px;text-decoration:none;padding:8px 12px;border-radius:2px;position:relative;color:inherit;opacity:.75;transition:opacity .2s}
+nav.main a:hover,nav.main a[aria-current="page"]{opacity:1}
+nav.main a[aria-current="page"]::after{content:'';position:absolute;left:12px;right:12px;bottom:2px;height:1.5px;background:var(--blue)}
+nav.main a.studio-link{opacity:1;background:var(--ink);color:var(--sheet);margin-left:8px;display:flex;gap:8px;align-items:center}
+body.is-dark nav.main a.studio-link{background:var(--blue);color:var(--ink)}
+nav.main a.studio-link::after{display:none}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 0 var(--blue);animation:pulse 2.4s infinite}
+body.is-dark .live-dot{background:var(--ink)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--blue) 60%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.menu-btn{display:none;font-family:'IBM Plex Mono';font-size:13px;padding:8px 12px;border:1px solid currentColor;border-radius:2px}
+@media (max-width:900px){
+  nav.main{position:fixed;inset:64px 0 auto 0;flex-direction:column;align-items:stretch;background:var(--paper);padding:12px var(--gut) 24px;border-bottom:1px solid var(--ink-15);transform:translateY(-8px);opacity:0;pointer-events:none;transition:.3s var(--out)}
+  body.is-dark nav.main{background:var(--ink)}
+  nav.main.open{transform:none;opacity:1;pointer-events:auto}
+  nav.main a{font-size:20px;padding:12px 0;opacity:1}
+  nav.main a[aria-current="page"]::after{left:0;right:auto;width:24px}
+  nav.main a.studio-link{margin:8px 0 0;padding:14px 16px;justify-content:center}
+  .menu-btn{display:block}
+}
+
+/* pages */
+main{padding-top:64px}
+.page{display:none}
+.page.active{display:block}
+section{position:relative}
+.sec{padding:clamp(80px,11vw,160px) 0}
+.rule-top{border-top:1px solid var(--ink-15)}
+.dark{background:var(--ink);color:var(--sheet)}
+.grid-bg{background-image:linear-gradient(var(--blue-15) 1px,transparent 1px),linear-gradient(90deg,var(--blue-15) 1px,transparent 1px);background-size:40px 40px;background-position:-1px -1px}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .9s var(--out),transform .9s var(--out);transition-delay:var(--rd,0ms)}
+.rv.in{opacity:1;transform:none}
+
+/* wipe transition */
+.wipe{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}
+.wipe .panel{position:absolute;inset:0;background:var(--ink);transform:translateY(-102%);display:grid;place-items:center;color:var(--sheet)}
+.wipe .panel::after,.wipe .panel::before{content:'';position:absolute;left:0;right:0;height:2px;background:var(--blue);box-shadow:0 0 30px 6px color-mix(in srgb,var(--blue) 55%,transparent)}
+.wipe .panel::after{bottom:0}.wipe .panel::before{top:0}
+.wipe.in .panel{transform:translateY(0);transition:transform .45s var(--ease)}
+.wipe.out .panel{transform:translateY(102%);transition:transform .55s var(--ease)}
+.wipe .to{font-family:'IBM Plex Mono';font-size:14px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+
+/* intro */
+#intro{position:fixed;inset:0;z-index:100;background:var(--ink);color:var(--sheet);display:grid;place-items:center;transition:transform .9s var(--ease)}
+#intro.leave{transform:translateY(-100%)}
+.intro-inner{text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px}
+.intro-word{position:relative;font-size:clamp(48px,9vw,128px);font-weight:600;letter-spacing:-.04em;padding:.06em .18em;line-height:1}
+.intro-word span{display:inline-block;opacity:0;transform:translateY(.3em);animation:up .7s var(--out) forwards;animation-delay:calc(var(--i)*45ms + 150ms)}
+.intro-word svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.intro-word rect{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s var(--ease) .85s forwards}
+.intro-tag{position:absolute;left:0;top:0;transform:translateY(-100%);background:var(--blue);color:var(--ink);font-family:'IBM Plex Mono';font-size:13px;padding:3px 8px;opacity:0;animation:fade .3s 1.55s forwards}
+.intro-sub{font-family:'IBM Plex Mono';font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--sheet-50);opacity:0;animation:fade .6s 1.6s forwards}
+.intro-skip{position:absolute;bottom:28px;font-family:'IBM Plex Mono';font-size:12px;color:var(--sheet-50)}
+@keyframes up{to{opacity:1;transform:none}}
+@keyframes fade{to{opacity:1}}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* document svg */
+.docsvg{display:block;width:100%;height:100%}
+.pg{fill:var(--sheet)}
+.ln{fill:var(--ink);opacity:.5}.ln2{fill:var(--ink);opacity:.33}.lnb{fill:var(--ink);opacity:.86}.rule{fill:var(--ink);opacity:.28}
+.tb{fill:none;stroke:var(--ink);stroke-opacity:.42;stroke-width:1}.tbh{fill:var(--ink);opacity:.08}
+.pic{fill:var(--ink);opacity:.07}.picl{fill:none;stroke:var(--ink);stroke-opacity:.5;stroke-width:1.5}.picf{fill:var(--ink);opacity:.22}
+.fx{font:italic 400 15px 'IBM Plex Mono';fill:var(--ink);opacity:.82}.fxn{font:400 10px 'IBM Plex Mono';fill:var(--ink);opacity:.5}
+.build .rg{opacity:0;animation:fade .6s var(--out) forwards;animation-delay:var(--d)}
+
+/* overlay boxes */
+.ov{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ov .bx{transition:opacity .3s}
+.bxr{fill:none;stroke:var(--blue);stroke-width:1.8;stroke-dasharray:1;stroke-dashoffset:1}
+.bxf{fill:var(--blue);opacity:0}
+.tag{opacity:0}
+.tag rect{fill:var(--blue)}
+.tag text{font:500 8.5px 'IBM Plex Mono';fill:var(--ink)}
+.ov.go .bxr{animation:draw .75s var(--ease) forwards;animation-delay:var(--d)}
+.ov.go .bxf{animation:fill .5s forwards;animation-delay:calc(var(--d) + .5s)}
+.ov.go .tag{animation:fade .3s forwards;animation-delay:calc(var(--d) + .5s)}
+.ov.static .bxr{stroke-dashoffset:0}.ov.static .bxf{opacity:.1}.ov.static .tag{opacity:1}
+@keyframes fill{to{opacity:.1}}
+.ov.dim .bx:not(.hl){opacity:.14}
+.ov .bx.hl .bxr{stroke-width:3}
+.ov .bx.hl .bxf{opacity:.22 !important}
+.ov .bx.sig .bxr{stroke:var(--signal)}.ov .bx.sig .tag rect{fill:var(--signal)}.ov .bx.sig .tag text{fill:var(--sheet)}
+
+/* HOME */
+.hero{min-height:calc(100vh - 64px);display:flex;align-items:center;padding:48px 0 72px}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,5vw,80px);align-items:center;width:100%}
+.hero h1{font-size:clamp(46px,7.4vw,112px);letter-spacing:-.045em;line-height:.94;margin:24px 0 28px}
+.boxed{position:relative;display:inline-block;padding:0 .08em}
+.boxed svg{position:absolute;inset:-.04em -.02em;width:calc(100% + .04em);height:calc(100% + .08em);overflow:visible}
+.boxed rect{fill:var(--blue-15);stroke:var(--blue);stroke-width:2.5;stroke-dasharray:1;stroke-dashoffset:1}
+.page.active .boxed rect{animation:draw 1s var(--ease) .5s forwards}
+.boxed .t{position:absolute;left:-.02em;top:-.04em;transform:translateY(-100%);background:var(--blue);color:var(--ink);font:500 12px 'IBM Plex Mono';letter-spacing:0;padding:2px 7px;opacity:0;white-space:nowrap}
+.page.active .boxed .t{animation:fade .3s 1.3s forwards}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:40px}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px;align-items:center}
+.hero-doc{position:relative;aspect-ratio:3/4;width:100%;max-width:520px;justify-self:end;box-shadow:0 40px 80px -30px color-mix(in srgb,var(--ink) 40%,transparent),0 0 0 1px var(--ink-08)}
+.hero-doc .doc-wrap{position:absolute;inset:0}
+.hero-readout{position:absolute;left:-1px;bottom:-1px;transform:translateY(100%);display:flex;justify-content:space-between;width:calc(100% + 2px);font-family:'IBM Plex Mono';font-size:12px;padding-top:12px;color:var(--ink-70)}
+.hero-readout b{font-weight:500;color:var(--ink)}
+.scanline{position:absolute;left:-4%;right:-4%;height:2px;background:var(--blue);box-shadow:0 0 24px 4px color-mix(in srgb,var(--blue) 55%,transparent);top:0;opacity:0}
+.scanline.run{animation:scan 1.4s var(--ease) forwards}
+@keyframes scan{0%{top:0;opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero-doc{justify-self:center;max-width:420px;margin-bottom:40px}}
+
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:72px;border-top:1px solid var(--ink-15)}
+.flow > div{padding:32px 28px 0 0;position:relative}
+.flow > div + div{padding-left:28px;border-left:1px solid var(--ink-15)}
+.flow .lbl{font-family:'IBM Plex Mono';font-size:13px;color:var(--ink-70);margin-bottom:18px}
+.flow h3{margin-bottom:10px}
+.flow p{color:var(--ink-70)}
+.flow .vis{height:180px;margin-top:28px;position:relative;display:flex;align-items:flex-end}
+.mini-doc{width:120px;aspect-ratio:3/4;position:relative;box-shadow:0 0 0 1px var(--ink-15);background:var(--sheet)}
+.nn{display:flex;gap:10px;align-items:flex-end;height:150px}
+.nn i{display:block;width:16px;background:var(--ink);opacity:.85;transform-origin:bottom;transform:scaleY(.1);transition:transform 1s var(--out)}
+.rv.in .nn i{transform:scaleY(1)}
+@media (max-width:760px){.flow{grid-template-columns:1fr}.flow>div+div{border-left:0;padding-left:0;border-top:1px solid var(--ink-15);margin-top:32px}}
+
+.not-list{list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:40px}
+.not-list li{font-size:clamp(28px,4vw,56px);font-weight:500;letter-spacing:-.03em;position:relative;width:max-content;max-width:100%;color:var(--ink-50);line-height:1.15}
+.not-list li::after{content:'';position:absolute;left:-.1em;right:-.1em;top:55%;height:.07em;background:var(--signal);transform:scaleX(0);transform-origin:left;transition:transform .8s var(--ease);transition-delay:var(--rd,0ms)}
+.not-list.in li::after{transform:scaleX(1)}
+.split2{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,96px);align-items:end}
+@media (max-width:860px){.split2{grid-template-columns:1fr}}
+
+.index-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);margin-top:64px;align-items:start}
+.index-doc{position:sticky;top:96px;aspect-ratio:3/4;max-width:500px;width:100%;box-shadow:0 0 0 1px var(--ink-15),0 30px 60px -30px color-mix(in srgb,var(--ink) 35%,transparent)}
+.classes{list-style:none;border-top:1px solid var(--ink-15)}
+.classes li{border-bottom:1px solid var(--ink-15)}
+.classes button{width:100%;display:grid;grid-template-columns:44px 1fr auto;align-items:baseline;gap:12px;padding:18px 0;text-align:left;transition:padding .35s var(--out)}
+.classes .id{font-family:'IBM Plex Mono';font-size:13px;color:var(--ink-50)}
+.classes .nm{font-size:clamp(20px,2vw,26px);font-weight:500;letter-spacing:-.015em}
+.classes .ap{font-family:'IBM Plex Mono';font-size:13px;color:var(--ink-70)}
+.classes .def{grid-column:2/4;color:var(--ink-70);font-size:15px;max-height:0;overflow:hidden;transition:max-height .45s var(--out),margin .45s}
+.classes li.on button{padding-left:12px;background:linear-gradient(90deg,var(--blue-15),transparent 70%)}
+.classes li.on .def{max-height:80px;margin-top:6px}
+.classes li.on .nm{color:var(--ink)}
+.classes li.weak .ap{color:var(--signal)}
+.ap-note{font-family:'IBM Plex Mono';font-size:12px;color:var(--ink-50);margin-top:16px}
+@media (max-width:860px){.index-grid{grid-template-columns:1fr}.index-doc{position:relative;top:0;max-width:380px}}
+
+.two-q{display:grid;grid-template-columns:1fr 1fr;margin-top:64px;border:1px solid var(--sheet-15)}
+.two-q > div{padding:clamp(28px,4vw,48px)}
+.two-q > div + div{border-left:1px solid var(--sheet-15)}
+.big{font-size:clamp(56px,8vw,120px);font-weight:300;letter-spacing:-.05em;line-height:1;margin:20px 0 8px}
+.big small{font-size:.4em;letter-spacing:-.02em}
+.two-q .q{font-size:20px;font-weight:500;margin-bottom:6px}
+.two-q p{color:var(--sheet-70)}
+.held{color:var(--signal)}
+@media (max-width:760px){.two-q{grid-template-columns:1fr}.two-q>div+div{border-left:0;border-top:1px solid var(--sheet-15)}}
+
+.toc{list-style:none;margin-top:48px;border-top:1px solid var(--ink)}
+.toc a{display:flex;align-items:baseline;gap:16px;padding:22px 0;border-bottom:1px solid var(--ink-15);text-decoration:none;transition:padding .35s var(--out)}
+.toc a:hover{padding-left:14px}
+.toc .n{font-family:'IBM Plex Mono';font-size:13px;color:var(--ink-50);width:32px}
+.toc .t{font-size:clamp(22px,3vw,40px);font-weight:500;letter-spacing:-.025em}
+.toc .lead-dots{flex:1;border-bottom:1.5px dotted var(--ink-50);transform:translateY(-6px);min-width:24px}
+.toc .d{font-size:15px;color:var(--ink-70);max-width:30ch;text-align:right}
+@media (max-width:700px){.toc .d{display:none}}
+
+footer.foot{padding:56px 0 40px;border-top:1px solid var(--ink-15);font-size:14px;color:var(--ink-70)}
+footer.foot .wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between}
+footer.foot nav{display:flex;flex-wrap:wrap;gap:20px}
+.dark footer.foot,.dark + footer.foot{color:var(--sheet-70)}
+
+/* METHOD */
+.page-head{padding:clamp(72px,10vw,140px) 0 clamp(48px,6vw,80px)}
+.page-head h1{font-size:clamp(44px,7vw,104px);letter-spacing:-.045em;line-height:.95;margin:22px 0 28px;max-width:14ch}
+.chapters{display:grid;grid-template-columns:220px 1fr;gap:clamp(24px,5vw,80px)}
+.ch-rail{position:sticky;top:96px;align-self:start;list-style:none;font-size:14px}
+.ch-rail a{display:flex;gap:12px;padding:7px 0;text-decoration:none;color:var(--ink-50);transition:color .25s}
+.ch-rail a .n{font-family:'IBM Plex Mono';font-size:12px;width:22px;padding-top:2px}
+.ch-rail a.on{color:var(--ink)}
+.ch-rail a.on .n{color:var(--blue)}
+.ch-rail a.on .n::before{content:'▸ ';}
+.ch{padding:0 0 clamp(80px,10vw,140px)}
+.ch-n{font-family:'IBM Plex Mono';font-size:13px;color:var(--ink-50);margin-bottom:16px}
+.ch h2{font-size:clamp(30px,4vw,54px);margin-bottom:20px;max-width:18ch}
+.ch .lead{margin-bottom:40px}
+@media (max-width:960px){.chapters{grid-template-columns:1fr}.ch-rail{display:none}}
+
+.splitbar{display:flex;height:120px;gap:3px;margin-top:8px}
+.splitbar > div{position:relative;flex:0 0 auto;width:0;transition:width 1.4s var(--ease);overflow:hidden}
+.splitbar.in > div{width:var(--w)}
+.splitbar .s-tr{background:var(--ink)}
+.splitbar .s-dv{background:var(--blue)}
+.splitbar .s-ev{background:repeating-linear-gradient(-45deg,var(--signal) 0 2px,transparent 2px 7px);box-shadow:inset 0 0 0 1.5px var(--signal)}
+.split-legend{display:grid;grid-template-columns:4.49fr .9fr 1.42fr;gap:3px;margin-top:16px}
+.split-legend div{font-size:14px;color:var(--ink-70);min-width:0}
+.split-legend b{display:block;font-family:'IBM Plex Mono';font-weight:500;font-size:clamp(18px,2vw,26px);color:var(--ink);letter-spacing:-.02em}
+@media (max-width:640px){.split-legend{grid-template-columns:1fr;gap:12px}}
+.total-line{display:flex;justify-content:space-between;font-family:'IBM Plex Mono';font-size:13px;color:var(--ink-70);padding-bottom:12px;border-bottom:1px solid var(--ink-15);margin-bottom:12px}
+
+.panel-box{background:var(--sheet);border:1px solid var(--ink-15);padding:clamp(20px,3vw,32px)}
+.seg{display:inline-flex;border:1px solid var(--ink-15);border-radius:2px;padding:3px;gap:3px;background:var(--paper)}
+.seg button{font-size:14px;padding:8px 14px;border-radius:1px;transition:background .25s,color .25s}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--sheet)}
+.dark .seg{background:transparent;border-color:var(--sheet-15)}
+.dark .seg button[aria-pressed="true"]{background:var(--sheet);color:var(--ink)}
+.leak{position:relative;height:250px;margin-top:28px}
+.leak .zone{position:absolute;top:0;bottom:0;border-top:1px solid var(--ink);padding-top:10px;font-family:'IBM Plex Mono';font-size:12px;color:var(--ink-70)}
+.leak .tile{position:absolute;top:0;left:0;width:30px;height:40px;background:var(--sheet);border:1px solid var(--ink-50);font:500 13px 'IBM Plex Mono';display:grid;place-items:center;transition:transform .9s var(--ease),border-color .4s,background .4s,color .4s;transition-delay:var(--td,0ms)}
+.leak .tile.bad{border-color:var(--signal);background:color-mix(in srgb,var(--signal) 14%,var(--sheet));color:var(--signal);border-width:2px}
+.leak-read{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;margin-top:12px;font-size:15px}
+.leak-read b{font-family:'IBM Plex Mono';font-weight:500}
+.schem{font-family:'IBM Plex Mono';font-size:12px;color:var(--ink-50);margin-top:16px}
+
+.dup{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:center;margin-top:8px}
+.dup .mini-doc{width:100%;max-width:160px;justify-self:center}
+.dup .eq{font-family:'IBM Plex Mono';font-size:13px;text-align:center;color:var(--ink-70);display:flex;flex-direction:column;gap:8px;align-items:center}
+.dup .eq .hash{padding:6px 10px;border:1px solid var(--ink-15);background:var(--paper)}
+.dup .eq .flag{color:var(--signal);opacity:0;transition:opacity .5s 1s}
+.rv.in .dup .eq .flag,.dup.in .eq .flag{opacity:1}
+
+.conv{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.conv-stage{position:relative;aspect-ratio:612/792;max-width:380px;width:100%;touch-action:none;box-shadow:0 0 0 1px var(--ink-15)}
+.conv-stage svg{width:100%;height:100%;display:block}
+.conv-box{fill:var(--blue-15);stroke:var(--blue);stroke-width:2.5;cursor:move}
+.conv-handle{fill:var(--sheet);stroke:var(--ink);stroke-width:2;cursor:nwse-resize}
+.readout{font-family:'IBM Plex Mono';font-size:14px;display:flex;flex-direction:column;gap:20px}
+.readout .k{font-size:12px;color:var(--ink-50);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.readout .v{font-size:clamp(15px,1.5vw,19px);padding:14px 16px;background:var(--paper);border:1px solid var(--ink-15);overflow-x:auto;white-space:nowrap}
+.readout .v.yolo{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.readout .v.yolo em{font-style:normal;color:var(--blue)}
+.readout .f{font-size:13px;color:var(--ink-70);line-height:1.7}
+@media (max-width:760px){.conv{grid-template-columns:1fr}}
+
+.lb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.lb-stage{aspect-ratio:1;max-width:400px;width:100%;background:var(--paper);position:relative}
+.lb-stage svg{width:100%;height:100%;display:block}
+.lb-pad{fill:url(#hatch)}
+.lb-img{transition:all .5s var(--out)}
+input[type=range]{width:100%;accent-color:var(--ink);margin:14px 0 4px}
+@media (max-width:760px){.lb{grid-template-columns:1fr}}
+
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:8px}
+.tl > div{background:var(--sheet);border:1px solid var(--ink-15);padding:24px;min-height:180px;display:flex;flex-direction:column;justify-content:space-between}
+.tl .k{font-family:'IBM Plex Mono';font-size:12px;color:var(--ink-50);text-transform:uppercase;letter-spacing:.08em}
+.tl h4{font-size:20px;font-weight:500;letter-spacing:-.01em;margin:14px 0 6px}
+.tl p{font-size:15px;color:var(--ink-70)}
+.tl .sel{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.tl .sel p,.tl .sel .k{color:var(--sheet-70)}
+@media (max-width:760px){.tl{grid-template-columns:1fr}}
+
+.slot{border:1.5px dashed var(--blue);background:repeating-linear-gradient(135deg,transparent 0 10px,var(--blue-15) 10px 11px);padding:28px;display:flex;flex-direction:column;gap:8px;min-height:200px;justify-content:center}
+.slot .k{font-family:'IBM Plex Mono';font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-70)}
+.slot h4{font-size:20px;font-weight:500}
+.slot p{font-size:14px;color:var(--ink-70);max-width:56ch}
+.dark .slot .k,.dark .slot p{color:var(--sheet-70)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.slots{grid-template-columns:1fr}}
+
+/* EXPERIMENTS */
+.exp-chart{margin-top:40px}
+.exp-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--ink)}
+.legend{display:flex;gap:20px;font-size:14px;color:var(--ink-70)}
+.legend i{display:inline-block;width:14px;height:10px;margin-right:8px;vertical-align:middle}
+.lg-a{background:var(--ink)}.lg-b{background:var(--blue)}
+.exp-row{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:26px 0;border-bottom:1px solid var(--ink-15);align-items:center;position:relative}
+.exp-row .nm{font-size:20px;font-weight:500;letter-spacing:-.01em}
+.exp-row .nm small{display:block;font:400 13px 'IBM Plex Mono';color:var(--ink-50);margin-top:2px}
+.exp-row.sel{background:linear-gradient(90deg,var(--blue-15),transparent 60%)}
+.exp-row.sel .nm::after{content:'Selected model';display:inline-block;margin-top:8px;font:500 11px 'IBM Plex Mono';letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--sheet);padding:3px 7px}
+.bars{display:flex;flex-direction:column;gap:8px;position:relative}
+.bar{height:26px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;transition:width 1.3s var(--ease);transition-delay:var(--bd,0ms)}
+.bar.a i{background:var(--ink)}.bar.b i{background:var(--blue)}
+.exp-chart.in .bar i{width:var(--w)}
+.bar span{position:absolute;top:50%;transform:translateY(-50%);left:calc(var(--w) + 10px);font:500 14px 'IBM Plex Mono';opacity:0;transition:opacity .5s;transition-delay:calc(var(--bd,0ms) + 1s);white-space:nowrap}
+.exp-chart.in .bar span{opacity:1}
+.axis{display:grid;grid-template-columns:200px 1fr;gap:24px;padding-top:10px;font:400 12px 'IBM Plex Mono';color:var(--ink-50)}
+.axis .ticks{position:relative;height:16px}
+.axis .ticks span{position:absolute;transform:translateX(-50%)}
+.gridlines{position:absolute;inset:0;pointer-events:none}
+.gridlines i{position:absolute;top:-26px;bottom:-26px;width:1px;background:var(--ink-08)}
+.exp-row .bars{margin-right:72px}
+.axis .ticks{margin-right:72px}
+@media (max-width:760px){.exp-row,.axis{grid-template-columns:1fr;gap:12px}.axis>div:first-child{display:none}}
+.deltas{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:56px;border-top:1px solid var(--ink-15)}
+.deltas > div{padding:24px 24px 0 0}
+.deltas > div + div{padding-left:24px;border-left:1px solid var(--ink-15)}
+.deltas .dv{font:500 clamp(26px,3vw,38px) 'IBM Plex Mono';letter-spacing:-.03em}
+.deltas p{font-size:15px;color:var(--ink-70);margin-top:6px}
+@media (max-width:760px){.deltas{grid-template-columns:1fr}.deltas>div+div{border-left:0;padding-left:0}}
+
+/* EVALUATION */
+.stamp{display:inline-flex;align-items:center;gap:10px;border:1.5px solid var(--signal);color:var(--signal);font:500 13px 'IBM Plex Mono';letter-spacing:.1em;text-transform:uppercase;padding:8px 12px;transform:rotate(-2deg)}
+.rings{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:56px}
+.ring{background:color-mix(in srgb,var(--sheet) 5%,transparent);border:1px solid var(--sheet-15);padding:28px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.ring svg{width:120px;height:120px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .bg{stroke:var(--sheet-15)}
+.ring .fg{stroke:var(--signal);stroke-dasharray:289;stroke-dashoffset:289;transition:stroke-dashoffset 1.6s var(--ease)}
+.ring .val{font:400 clamp(30px,3vw,42px) 'IBM Plex Sans';letter-spacing:-.04em;line-height:1}
+.ring .lbl{font:400 13px 'IBM Plex Mono';color:var(--sheet-70);text-transform:uppercase;letter-spacing:.06em}
+@media (max-width:900px){.rings{grid-template-columns:1fr 1fr}}
+.slope-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.slope svg{width:100%;height:auto;overflow:visible}
+.slope .ax{stroke:var(--ink-15);stroke-width:1}
+.slope .ln-a{stroke:var(--ink);stroke-width:2.5;fill:none}
+.slope .ln-b{stroke:var(--blue);stroke-width:2.5;fill:none}
+.slope .draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.4s var(--ease) .2s}
+.slope.in .draw{stroke-dashoffset:0}
+.slope text{font:500 13px 'IBM Plex Mono';fill:var(--ink)}
+.slope .t2{font-weight:400;fill:var(--ink-70);font-size:12px}
+.slope .dot{opacity:0;transition:opacity .4s 1.4s}.slope .dot.s{transition-delay:.1s}
+.slope.in .dot{opacity:1}
+@media (max-width:860px){.slope-wrap{grid-template-columns:1fr}}
+.cls-bars{list-style:none;margin-top:40px;border-top:1px solid var(--ink)}
+.cls-bars li{display:grid;grid-template-columns:160px 1fr 70px;gap:20px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ink-15)}
+.cls-bars .nm{font-size:16px;font-weight:500}
+.cls-bars .tr{height:14px;position:relative;background:var(--ink-08)}
+.cls-bars .tr i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ink);transition:width 1.2s var(--ease);transition-delay:var(--bd)}
+.cls-bars.in .tr i{width:var(--w)}
+.cls-bars .v{font:500 14px 'IBM Plex Mono';text-align:right}
+.cls-bars li.weak .tr i{background:var(--signal)}
+.cls-bars li.weak .v,.cls-bars li.weak .nm{color:var(--signal)}
+.cls-bars li.mid .tr i{background:color-mix(in srgb,var(--signal) 55%,var(--ink))}
+.cls-bars .ref{position:absolute;top:-6px;bottom:-6px;width:1.5px;background:var(--blue)}
+@media (max-width:640px){.cls-bars li{grid-template-columns:110px 1fr 60px;gap:12px}}
+.limits{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:48px}
+.limits > div{background:var(--sheet);border:1px solid var(--ink-15);padding:28px}
+.limits .k{font:500 12px 'IBM Plex Mono';letter-spacing:.08em;text-transform:uppercase;color:var(--signal)}
+.limits h4{font-size:20px;font-weight:500;margin:14px 0 8px;letter-spacing:-.01em}
+.limits p{font-size:15px;color:var(--ink-70)}
+@media (max-width:860px){.limits{grid-template-columns:1fr}}
+.notice{display:flex;gap:14px;padding:18px 20px;border-left:2px solid var(--signal);background:color-mix(in srgb,var(--signal) 8%,transparent);font-size:15px;margin-top:32px;max-width:80ch}
+.dark .notice{color:var(--sheet)}
+
+/* STUDIO */
+#p-studio{background:var(--ink);color:var(--sheet);min-height:calc(100vh - 64px)}
+.st-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px;padding:36px 0 24px}
+.st-head h1{font-size:clamp(34px,4.4vw,60px);letter-spacing:-.04em;line-height:1}
+.steps{display:flex;gap:4px;list-style:none;font:400 13px 'IBM Plex Mono'}
+.steps li{padding:8px 12px;border:1px solid var(--sheet-15);color:var(--sheet-50);transition:all .4s;display:flex;gap:8px;align-items:center}
+.steps li.on{color:var(--ink);background:var(--blue);border-color:var(--blue)}
+.steps li.done{color:var(--sheet);border-color:var(--sheet-50)}
+@media (max-width:700px){.steps li span.w{display:none}}
+.studio{display:grid;grid-template-columns:260px minmax(0,1fr) 340px;gap:16px;padding-bottom:40px}
+.st-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.st-label{font:400 12px 'IBM Plex Mono';letter-spacing:.08em;text-transform:uppercase;color:var(--sheet-50);margin:4px 0 2px}
+.samples{display:flex;flex-direction:column;gap:8px}
+.sample{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;padding:8px;border:1px solid var(--sheet-15);text-align:left;transition:border-color .25s,background .25s}
+.sample:hover{border-color:var(--sheet-50)}
+.sample[aria-pressed="true"]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.sample .th{aspect-ratio:3/4;background:var(--sheet);overflow:hidden}
+.sample b{display:block;font-weight:500;font-size:15px}
+.sample small{font:400 12px 'IBM Plex Mono';color:var(--sheet-50)}
+.drop{border:1.5px dashed var(--sheet-50);padding:20px 16px;text-align:center;cursor:pointer;transition:border-color .25s,background .25s;display:flex;flex-direction:column;gap:6px;align-items:center}
+.drop:hover,.drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.drop b{font-weight:500}
+.drop small{font:400 12px 'IBM Plex Mono';color:var(--sheet-50)}
+.stage{position:relative;background:color-mix(in srgb,var(--sheet) 4%,transparent);border:1px solid var(--sheet-15);height:clamp(520px,calc(100vh - 230px),900px);overflow:hidden;display:flex;flex-direction:column}
+.stage.grid-bg{background-color:color-mix(in srgb,var(--sheet) 3%,transparent);background-image:linear-gradient(color-mix(in srgb,var(--blue) 8%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--blue) 8%,transparent) 1px,transparent 1px)}
+.st-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--sheet-15);font:400 13px 'IBM Plex Mono';min-height:52px;flex-wrap:wrap}
+.st-bar .file{color:var(--sheet-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.vp{position:relative;flex:1;overflow:hidden;display:grid;place-items:center;cursor:default}
+.vp.pannable{cursor:grab}.vp.panning{cursor:grabbing}
+.cv{position:relative;transition:transform .5s var(--out);will-change:transform;box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+.cv.nodelay{transition:none}
+.cv .layer{position:absolute;inset:0}
+.cv .layer img{width:100%;height:100%;display:block;object-fit:fill}
+.cv .det{clip-path:inset(0 0 0 var(--cut,0%))}
+.cv .det.anim{transition:clip-path .9s var(--ease)}
+.loading .cv .base{filter:saturate(.6) brightness(.92)}
+.cv .scanline.loop{animation:scanloop 1.6s var(--ease) infinite;opacity:1}
+@keyframes scanloop{0%{top:0}50%{top:100%}100%{top:0}}
+.handle{position:absolute;top:0;bottom:0;left:var(--cut,0%);width:0;z-index:4;display:none}
+.handle::before{content:'';position:absolute;top:0;bottom:0;left:-1px;width:2px;background:var(--blue);box-shadow:0 0 16px color-mix(in srgb,var(--blue) 60%,transparent)}
+.handle .knob{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:var(--blue);color:var(--ink);display:grid;place-items:center;font:500 13px 'IBM Plex Mono';cursor:ew-resize;box-shadow:0 4px 20px rgba(0,0,0,.4);touch-action:none}
+.cmp .handle{display:block}
+.cmp-lbl{position:absolute;top:10px;font:500 11px 'IBM Plex Mono';letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;z-index:3;display:none;pointer-events:none}
+.cmp .cmp-lbl{display:block}
+.cmp-lbl.l{left:10px;background:var(--ink);color:var(--sheet)}
+.cmp-lbl.r{right:10px;background:var(--blue);color:var(--ink)}
+.empty-st{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
+.empty-st .ghost{width:min(240px,50%);aspect-ratio:3/4;border:1.5px dashed var(--sheet-50);margin:0 auto 24px;position:relative;display:grid;place-items:center}
+.empty-st .ghost i{position:absolute;left:14%;right:14%;height:6%;border:1.5px solid color-mix(in srgb,var(--blue) 60%,transparent);animation:ghost 3s var(--ease) infinite;animation-delay:var(--gd)}
+@keyframes ghost{0%,100%{opacity:.15}50%{opacity:1}}
+.empty-st h3{font-size:22px}
+.empty-st p{color:var(--sheet-50);font-size:15px;margin-top:6px}
+.st-actions{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center}
+.analyze{font-size:16px;padding:16px 28px;box-shadow:0 12px 40px -8px color-mix(in srgb,var(--blue) 60%,transparent)}
+.zoom{display:flex;gap:2px;border:1px solid var(--sheet-15)}
+.zoom button{width:34px;height:32px;display:grid;place-items:center;font:500 15px 'IBM Plex Mono'}
+.zoom button:hover{background:var(--sheet-15)}
+.zoom .zl{width:54px;font-size:12px;color:var(--sheet-70);pointer-events:none}
+.status{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;background:var(--ink);border:1px solid var(--sheet-15);padding:12px 18px;font:400 14px 'IBM Plex Mono';display:flex;gap:14px;align-items:center;white-space:nowrap}
+.spin{width:14px;height:14px;border:2px solid var(--sheet-15);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.badge-ill{position:absolute;top:auto;bottom:12px;left:12px;max-width:calc(50% - 130px);z-index:6;background:var(--signal);color:var(--sheet);font:500 11px 'IBM Plex Mono';letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;pointer-events:none}
+.err{position:absolute;inset:auto 16px 16px 16px;z-index:7;background:var(--ink);border:1px solid var(--signal);padding:20px 22px;max-width:560px;margin:0 auto;animation:up .5s var(--out) both}
+.err .code{font:500 12px 'IBM Plex Mono';color:var(--signal);letter-spacing:.06em}
+.err h3{font-size:20px;margin:8px 0 6px}
+.err p{color:var(--sheet-70);font-size:15px}
+.err .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.err .btn{padding:10px 16px;font-size:14px}
+.res{border:1px solid var(--sheet-15);display:flex;flex-direction:column;min-height:0;height:clamp(520px,calc(100vh - 230px),900px)}
+.res-h{padding:16px;border-bottom:1px solid var(--sheet-15)}
+.res-h .n{font-size:40px;font-weight:300;letter-spacing:-.04em;line-height:1}
+.res-h .n small{font-size:15px;letter-spacing:0;color:var(--sheet-70);margin-left:6px}
+.counts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.counts button{font:400 12px 'IBM Plex Mono';padding:4px 8px;border:1px solid var(--sheet-15);transition:all .2s}
+.counts button:hover,.counts button.on{border-color:var(--blue);color:var(--blue)}
+.det-list{list-style:none;overflow:auto;flex:1;min-height:0}
+.det-list li{opacity:0;animation:up .4s var(--out) forwards;animation-delay:var(--d)}
+.det-list button{width:100%;display:grid;grid-template-columns:28px 1fr 64px;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--sheet-15);text-align:left;font-size:14px;transition:background .2s}
+.det-list button:hover,.det-list button.hl{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.det-list .i{font:400 12px 'IBM Plex Mono';color:var(--sheet-50)}
+.det-list .cf{display:flex;flex-direction:column;gap:4px;align-items:flex-end;font:500 12px 'IBM Plex Mono'}
+.det-list .cf i{display:block;height:3px;background:var(--blue);width:var(--w)}
+.res-guide{padding:20px 16px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+.res-guide p{color:var(--sheet-70);font-size:15px}
+.legend-box{display:flex;gap:12px;align-items:center;font-size:14px}
+.legend-box .b{width:44px;height:28px;border:1.8px solid var(--blue);background:color-mix(in srgb,var(--blue) 10%,transparent);position:relative;flex:0 0 auto}
+.legend-box .b::before{content:'Text 0.91';position:absolute;left:-2px;top:-12px;font:500 8px 'IBM Plex Mono';background:var(--blue);color:var(--ink);padding:0 3px;white-space:nowrap}
+details.raw{border-top:1px solid var(--sheet-15)}
+details.raw summary{padding:12px 16px;font:400 13px 'IBM Plex Mono';cursor:pointer;color:var(--sheet-70)}
+details.raw pre{font:400 12px 'IBM Plex Mono';padding:0 16px 16px;max-height:200px;overflow:auto;color:var(--sheet-70)}
+.review{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:14px 16px;border:1px dashed var(--sheet-15);font:400 12px 'IBM Plex Mono';color:var(--sheet-50);margin-bottom:56px}
+.review .seg button{font-size:12px;padding:6px 10px}
+@media (max-width:1180px){.studio{grid-template-columns:220px minmax(0,1fr)}.res{grid-column:1/-1;height:auto;max-height:520px}}
+@media (max-width:760px){
+  .studio{grid-template-columns:1fr}
+  .samples{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .sample{grid-template-columns:40px auto;min-width:180px}
+  .stage{height:72vh}
+}
+
+/* RESOURCES */
+.res-links{list-style:none;border-top:1px solid var(--ink);margin-top:48px}
+.res-links a{display:grid;grid-template-columns:1fr auto;gap:20px;padding:26px 0;border-bottom:1px solid var(--ink-15);text-decoration:none;align-items:center;transition:padding .35s var(--out)}
+.res-links a:hover{padding-left:14px}
+.res-links .t{font-size:clamp(22px,2.6vw,34px);font-weight:500;letter-spacing:-.02em}
+.res-links .u{font:400 13px 'IBM Plex Mono';color:var(--ink-50);display:block;margin-top:4px;word-break:break-all}
+.cite{font:400 14px 'IBM Plex Mono';background:var(--sheet);border:1px solid var(--ink-15);padding:24px;line-height:1.7;margin-top:24px;white-space:pre-wrap}
+.closing{text-align:left}
+.closing h2{font-size:clamp(40px,6vw,88px);max-width:16ch}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important;transition-delay:0ms !important;scroll-behavior:auto !important}
+  .rv{opacity:1;transform:none}
+}
+</style><link rel="stylesheet" href="refinements.css"><link rel="stylesheet" href="presentation.css"></head><body><a class="skip-site" href="#main">Skip to content</a><header class="top">
+  <div class="wrap">
+    <a href="#home" class="brand" aria-label="DocVision home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>DocVision</a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav">Menu</button>
+    <nav class="main" id="mainNav" aria-label="Primary">
+      <a href="#home" data-r="home">Home</a>
+      <a href="#research" data-r="research">Research</a>
+      <a href="#studio" data-r="studio" class="studio-link">Live Studio</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1"><div class="page active" id="p-home" data-page="home">
+  <section class="hero grid-bg">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow">Document Layout Detection</div>
+        <h1>Every page has an <span class="boxed">anatomy<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="100" height="100" pathLength="1" vector-effect="non-scaling-stroke"/></svg><span class="t" aria-hidden="true">Section-header</span></span>.</h1>
+        <p class="lead">A page organizes information through titles, columns, tables and figures. DocVision finds those regions in a document image and labels them with bounding boxes and confidence scores.</p>
+        <div class="hero-cta">
+          <a href="#studio" class="btn btn-ink">Open Live Studio <span class="arrow" aria-hidden="true">→</span></a>
+          <a href="#research" class="link">Explore the research <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-meta">
+          <span class="chip">YOLO11s</span><span class="chip">960 px input</span><span class="chip">11 layout classes</span><span class="chip">Frozen E05</span>
+        </div>
+      </div>
+      <figure class="hero-doc" aria-label="Schematic illustration of a document page with layout regions outlined">
+        <div class="doc-wrap" id="heroDoc"><img class="anatomy-fallback" src="assets/anatomy-static.svg" width="600" height="800" alt=""></div>
+        <div class="scanline" id="heroScan"></div>
+        <figcaption class="hero-readout"><span>Schematic · <b id="heroCls">—</b></span><span id="heroCount">11 layout classes</span></figcaption>
+      <div class="hero-controls"><button id="replayAnatomy" type="button">Replay scan</button><button id="pauseAnatomy" type="button" hidden>Pause highlights</button></div></figure>
+    </div>
+  </section>
+
+
+<section class="sec rule-top"><div class="wrap home-story">
+ <div><div class="eyebrow">From pixels to regions</div><h2>What the detector sees</h2>
+ <dl class="pipeline"><div><dt>Input</dt><dd>A JPEG or PNG document page.</dd></div><div><dt>Model</dt><dd>Frozen E05 · YOLO11s at 960 px.</dd></div><div><dt>Output</dt><dd>A box, class label and confidence for each detected region.</dd></div></dl>
+ <h3>Eleven layout classes</h3><div class="class-picks" id="homeClasses" role="group" aria-label="Layout classes"></div><p id="classDefinition" aria-live="polite"></p></div>
+ <figure class="hero-evidence"><div class="evidence-bar"><span>Financial Report</span><button type="button" id="homeOverlay" aria-pressed="true">Show original</button></div>
+ <div class="evidence-frame"><img src="assets/demos/financial_report.png" width="1654" height="2339" loading="lazy" alt="Original fictional financial report"><div id="homeBoxes"></div></div>
+ <figcaption>Original demo document · Precomputed E05 prediction</figcaption></figure>
+</div></section>
+<section class="sec rule-top"><div class="wrap"><div class="eyebrow">Model selection · Validation-300</div><h2>Five experiments, one frozen model</h2><div id="homeExperimentChart" class="experiment-chart"></div><a class="link" href="#experiments">Compare the configurations <span aria-hidden="true">→</span></a></div></section>
+<section class="sec results-band"><div class="wrap"><div class="eyebrow">Independent project holdout · Test-300</div><h2>Measured on 300 held-out pages</h2><dl class="metric-strip home-metrics"><div><dt>mAP50</dt><dd>90.00%</dd></div><div><dt>Precision</dt><dd>88.52%</dd></div><div><dt>Recall</dt><dd>84.99%</dd></div><div><dt>mAP50–95</dt><dd>76.17%</dd></div></dl><div class="result-highlights"><span><strong>Text</strong> · strongest AP50 <b>97.57%</b></span><span><strong>Title</strong> · weakest AP50 <b>68.82%</b></span></div><div class="hero-cta"><a href="#evaluation" class="link">Read the evaluation <span aria-hidden="true">→</span></a><a href="#studio" class="btn btn-ink">Open Live Studio <span aria-hidden="true">→</span></a></div></div></section>
+</div><div class="page" id="p-research" data-page="research"><section class="page-head grid-bg"><div class="wrap"><div class="eyebrow">Phase 3 research</div><h1>From documents to detections</h1><p class="lead">Follow the evidence from dataset design to the independent evaluation of E05.</p></div></section><div class="wrap research-layout"><nav class="research-rail" aria-label="Research sections"><a href="#dataset">Dataset</a><a href="#document-level-split">Document-Level Split</a><a href="#preprocessing">Preprocessing</a><a href="#model-training">Model &amp; Training</a><a href="#experiments">Experiments</a><a href="#evaluation">Evaluation</a><a href="#per-class-results">Per-Class Results</a><a href="#error-analysis">Error Analysis</a><a href="#limitations-references">Limitations &amp; References</a></nav><div class="research-content"><section class="chapter" id="dataset" tabindex="-1"><h2>Dataset</h2><p class="lead">IBM DocLayNet core archive 1.0.0 provides document images and COCO annotations under CDLA-Permissive-1.0.</p><dl class="metric-strip split-metrics">
+<div><dt>Training</dt><dd>5,712</dd><small>pages · 2,967 documents</small></div><div><dt>Validation-300</dt><dd>300</dd><small>pages · 117 documents</small></div><div><dt>Test-300</dt><dd>300</dd><small>pages · 121 documents</small></div></dl>
+<div class="distribution-panel"><h3>Annotation support by split</h3><div id="classDistribution"></div></div></section><section class="chapter" id="document-level-split" tabindex="-1"><h2>Document-Level Split</h2><p class="lead">Pages from a document share templates and structure. Grouping pages by document keeps those patterns from carrying across a split.</p><div class="panel-box rv">
+          <div class="seg" role="group" aria-label="Split strategy">
+            <button aria-pressed="true" data-split="page">Page-level split</button>
+            <button aria-pressed="false" data-split="doc">Document-level split</button>
+          </div>
+          <div class="leak" id="leak" aria-hidden="true">
+            <div class="zone" id="zTrain">Train</div>
+            <div class="zone" id="zEval">Evaluation</div>
+          </div>
+          <div class="leak-read" aria-live="polite">
+            <span id="leakText"></span>
+            <span class="mono" style="font-size:13px;color:var(--ink-50)">Letters = source documents</span>
+          </div>
+          <p class="schem">Schematic illustration — six example documents, not real dataset counts.</p>
+        </div>
+<p class="source-note">The project audit checked document identities, exact hashes and near duplicates. All 300 project test pages trace to the upstream DocLayNet training split. They were held out of DocVision training and validation.</p></section><section class="chapter" id="preprocessing" tabindex="-1"><h2>Preprocessing</h2><article class="prep-demo" id="coco-conversion">
+
+        <h3 class="rv">One box, two languages.</h3>
+        <p class="lead rv">DocLayNet stores boxes in COCO format: top-left corner plus width and height, in pixels. YOLO expects the box centre and size, normalized to the image. Drag the box, or its corner, and watch the conversion.</p>
+        <div class="panel-box rv conv">
+          <div class="conv-stage" id="convStage"></div>
+          <div class="readout" aria-live="polite">
+            <div><div class="k">COCO · pixels · image 612 × 792</div><div class="v" id="cocoV"></div></div>
+            <div><div class="k">YOLO · normalized · class id 8 (Table)</div><div class="v yolo" id="yoloV"></div></div>
+            <details class="formula"><summary>Show formula</summary><p>c<sub>x</sub> = (x + w/2) / W &nbsp;·&nbsp; c<sub>y</sub> = (y + h/2) / H<br>w<sub>n</sub> = w / W &nbsp;·&nbsp; h<sub>n</sub> = h / H</p></details>
+          </div>
+        </div>
+      </article>
+
+      <article class="prep-demo" id="letterboxing">
+
+        <h3 class="rv">Fitting any page into 960 × 960.</h3>
+        <p class="lead rv">Pages come in every shape. Letterboxing scales the image so its longest side is 960&nbsp;px, keeps the aspect ratio, and pads the rest — so text is never stretched. Every box follows the same transform. This illustration covers geometry. The recorded pipeline used linear interpolation and centered padding with pixel value 114.</p>
+        <div class="panel-box rv lb">
+          <div class="lb-stage" id="lbStage"></div>
+          <div class="readout">
+            <div>
+              <div class="k">Source width (height fixed at 2200 px)</div>
+              <input type="range" id="lbRange" min="900" max="3200" step="10" value="1700" aria-label="Source image width in pixels">
+              <div class="v" id="lbSrc"></div>
+            </div>
+            <div><div class="k">Scale · resized · padding</div><div class="v yolo" id="lbOut"></div></div>
+            <details class="formula"><summary>Show formula</summary><p>r = 960 / max(W, H) &nbsp;·&nbsp; x′ = x·r + pad<sub>x</sub> &nbsp;·&nbsp; y′ = y·r + pad<sub>y</sub></p></details>
+          </div>
+        </div>
+      </article>
+
+</section><section class="chapter" id="model-training" tabindex="-1"><h2>Model &amp; Training</h2><p class="lead">YOLO11s is a single-stage detector. The backbone extracts features, the neck combines scales, and the detection head predicts boxes and classes.</p><ol class="architecture"><li><b>Backbone</b><span>Extract visual features</span></li><li><b>Neck</b><span>Combine feature scales</span></li><li><b>Head</b><span>Predict boxes and classes</span></li></ol>
+<p>E05 used transfer learning and resumed from the verified epoch 19 checkpoint. The saved history covers all 50 epochs.</p>
+<div class="chart-panel"><label for="curveMetric">Training history</label><select id="curveMetric"><option value="box">Box loss</option><option value="cls">Class loss</option><option value="dfl">Distribution focal loss</option><option value="map">Validation mAP</option></select><div id="trainingCurve"></div></div>
+<details><summary>Recorded training configuration</summary><p>960 px, batch 2, AdamW, initial learning rate 0.001, seed 73. The saved configuration includes mosaic and affine/color augmentation. Fresh training is not claimed to reproduce the resumed run bit for bit.</p></details></section><section class="chapter" id="experiments" tabindex="-1"><h2>Experiments</h2><p class="lead">E05 achieved the highest mAP50 on the shared Validation-300 split and was frozen before the test evaluation. Model, training schedule and data changed across runs, so this comparison does not isolate individual effects.</p><div id="researchExperimentChart" class="experiment-chart"></div><div class="table-scroll"><table><caption>Validation-300 · Recorded experiments and model selection</caption><thead><tr><th>Run</th><th>Model</th><th>Epochs</th><th>Training pages</th><th>Recorded change</th><th>mAP50</th></tr></thead><tbody><tr><th scope="row">B01</th><td>YOLOv8n</td><td>25</td><td>1,400</td><td>Submitted baseline</td><td>72.13%</td></tr><tr><th scope="row">E02</th><td>YOLOv8n</td><td>50</td><td>1,400</td><td>Longer training schedule</td><td>75.72%</td></tr><tr><th scope="row">E03</th><td>YOLO11s</td><td>50</td><td>1,400</td><td>Move to YOLO11s</td><td>78.73%</td></tr><tr><th scope="row">E04</th><td>YOLO11s</td><td>50</td><td>1,700</td><td>Rare class expansion</td><td>78.99%</td></tr><tr class=selected-row><th scope="row">E05</th><td>YOLO11s</td><td>50</td><td>5,712</td><td>Expanded data and epoch 19 resume</td><td>85.06%</td></tr></tbody></table></div></section><section class="chapter research-evaluation" id="evaluation" tabindex="-1"><h2>Evaluation</h2><p class="lead">The frozen E05 checkpoint was evaluated once on the independent project Test-300 holdout.</p><dl class="metric-strip"><div><dt>Precision</dt><dd>88.52%</dd></div><div><dt>Recall</dt><dd>84.99%</dd></div><div><dt>mAP50</dt><dd>90.00%</dd></div><div><dt>mAP50–95</dt><dd>76.17%</dd></div></dl><div class="table-scroll"><table><caption>Saved E05 results by split</caption><thead><tr><th>Split</th><th>Precision</th><th>Recall</th><th>mAP50</th><th>mAP50–95</th></tr></thead><tbody><tr><th scope="row">Validation-300</th><td>82.56%</td><td>79.60%</td><td>85.06%</td><td>72.44%</td></tr><tr><th scope="row">Test-300</th><td>88.52%</td><td>84.99%</td><td>90.00%</td><td>76.17%</td></tr></tbody></table></div><p class="source-note">Test mAP50 was <strong id="mapGap">4.95</strong> percentage points above validation. The two samples differ in composition, and the available evidence does not establish a cause.</p><details><summary>Evaluation protocol</summary><p>Ultralytics 8.4.215 · 960 px · batch 2 · confidence 0.001 for AP collection · NMS IoU 0.70 · max_det 300 · augmentation disabled.</p></details></section><section class="chapter" id="per-class-results" tabindex="-1"><h2>Per-Class Results</h2><p class="lead">Title had the lowest AP50 at 68.82%. Footnote had only eight ground-truth boxes, so its result needs careful interpretation.</p><p class="reference-key"><span aria-hidden="true"></span> Overall Test-300 mAP50 <strong>90.00%</strong></p><div id="classBars" class="ap-bars" aria-label="Test-300 AP50 by class"></div><details><summary>Show all four metrics and annotation support</summary><div class="table-scroll"><table><caption>Official per-class metrics · Test-300</caption><thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>AP50</th><th>AP50–95</th><th>Boxes</th></tr></thead><tbody><tr><th scope="row">Caption</th><td>91.98%</td><td>94.70%</td><td>94.49%</td><td>84.65%</td><td>109</td></tr><tr><th scope="row">Footnote</th><td>80.02%</td><td>75.00%</td><td>79.79%</td><td>71.90%</td><td>8</td></tr><tr><th scope="row">Formula</th><td>92.79%</td><td>86.38%</td><td>95.44%</td><td>69.07%</td><td>283</td></tr><tr><th scope="row">List-item</th><td>83.13%</td><td>91.27%</td><td>94.23%</td><td>82.70%</td><td>324</td></tr><tr><th scope="row">Page-footer</th><td>98.35%</td><td>89.73%</td><td>95.52%</td><td>74.71%</td><td>146</td></tr><tr><th scope="row">Page-header</th><td>89.53%</td><td>92.62%</td><td>95.17%</td><td>79.97%</td><td>298</td></tr><tr><th scope="row">Picture</th><td>75.95%</td><td>78.95%</td><td>85.08%</td><td>74.57%</td><td>200</td></tr><tr><th scope="row">Section-header</th><td>95.14%</td><td>86.01%</td><td>94.27%</td><td>74.71%</td><td>364</td></tr><tr><th scope="row">Table</th><td>88.85%</td><td>87.38%</td><td>89.64%</td><td>81.99%</td><td>103</td></tr><tr><th scope="row">Text</th><td>93.84%</td><td>93.87%</td><td>97.57%</td><td>90.68%</td><td>1801</td></tr><tr><th scope="row">Title</th><td>84.14%</td><td>58.95%</td><td>68.82%</td><td>52.89%</td><td>27</td></tr></tbody></table></div></details></section><section class="chapter" id="error-analysis" tabindex="-1"><h2>Error Analysis</h2><p class="lead">Seven verified failures from the saved Test-300 predictions and corrected matching evidence. Each figure compares ground truth with saved predictions.</p><div class="case-picker"><label for="caseSelect">Error case</label><select id="caseSelect"></select></div><div class="case-figure" id="caseFigure"></div><p class="source-note">Diagnostic matching used confidence 0.25, one-to-one class agreement and IoU ≥ 0.50. These diagnostics are separate from the official AP metrics.</p><details class="matrix-detail"><summary>View the saved normalized confusion matrix</summary><figure><img src="assets/cases/confusion-matrix.png" width="3000" height="2250" loading="lazy" alt="Normalized confusion matrix from the saved E05 Test-300 evaluation"><figcaption>Official E05 Test-300 evaluation · normalized confusion matrix</figcaption></figure></details></section><section class="chapter" id="limitations-references" tabindex="-1"><h2>Limitations &amp; References</h2><ul class="limitations"><li>Test-300 is a finite document sample. Performance can change on other collections and layouts.</li><li>DocVision predicts layout regions. Text extraction and reading order are outside its scope.</li><li>The saved metrics, settings and corrected evidence are available. The original standalone evaluation and correction wrappers were not recovered.</li></ul>
+<p class="source-note">The error figures contain modified DocLayNet pages and overlays. Keep the dataset attribution and license with them.</p>
+<div class="reference-links"><a href="https://github.com/DS4SD/DocLayNet">IBM DocLayNet</a><a href="https://github.com/abdullahabutaleb/DocVision/releases/tag/v3.0.0-phase3-e05">Phase 3 public artifacts and source</a><a href="assets/notices/DATA_NOTICES.md">Data notices</a><a href="assets/notices/LICENSE-DocLayNet-CDLA.txt">CDLA-Permissive-1.0</a><a href="assets/notices/NOTICE-PHASE3.md">Phase 3 notices</a><a href="assets/notices/WEBSITE_NOTICES.md">Website licenses</a></div></section></div></div></div><div class="page" id="p-studio" data-page="studio">
+  <div class="wrap studio-shell">
+    <div class="st-head grid-bg">
+      <div><div class="eyebrow">Live Studio · Frozen E05</div><h1>Inspect a document layout</h1></div>
+      <div class="workspace-toggles" role="group" aria-label="Workspace panels">
+        <button type="button" id="toggleLibrary" aria-expanded="true" aria-controls="documentLibrary">Documents</button>
+        <button type="button" id="toggleInspector" aria-expanded="true" aria-controls="res">Inspector</button>
+      </div>
+    </div>
+    <div class="studio" id="studioWorkspace">
+      <aside class="st-col" id="documentLibrary" aria-label="Document library">
+        <div class="st-label">Original demo documents</div>
+        <div class="samples" id="samples"></div>
+        <label class="drop" id="drop" tabindex="0">
+          <input type="file" id="file" accept="image/png,image/jpeg" class="sr-only" name="document">
+          <b>Upload an image</b><small>JPEG or PNG · ≤ 8 MiB · ≤ 16 MP</small>
+        </label>
+        <p class="upload-note">Your image is sent to the Railway E05 service when you select Analyze layout. Avoid uploading confidential documents.</p>
+      </aside>
+      <div class="stage grid-bg" id="stage">
+        <div class="studio-toolbar" aria-label="Analysis controls">
+          <div class="toolbar-row">
+            <span class="file" id="fileName">No document selected</span>
+            <div class="st-actions" id="actions" hidden>
+              <button type="button" class="btn btn-blue analyze" id="analyzeBtn">Analyze layout</button>
+              <button type="button" class="btn btn-line" id="showCached" hidden>View precomputed result</button>
+            </div>
+            <div class="zoom" id="zoomCtl" hidden role="group" aria-label="Synchronized zoom">
+              <button type="button" data-z="-" aria-label="Zoom out">−</button><span class="zl mono" id="zl">100%</span>
+              <button type="button" data-z="+" aria-label="Zoom in">+</button><button type="button" data-z="0" aria-label="Fit to screen">Fit</button>
+            </div>
+          </div>
+          <div class="toolbar-row toolbar-meta">
+            <div class="filter-dock" id="filterDock" hidden>
+              <label for="classFilter">Class</label><select id="classFilter" name="class"><option value="">All classes</option></select><span id="visibleCount" aria-live="polite"></span>
+            </div>
+            <div class="status" id="status" hidden role="status"><span class="spin" aria-hidden="true"></span><span id="statusTxt"></span></div>
+          </div>
+        </div>
+        <div class="vp" id="vp">
+          <div class="empty-st" id="emptySt"><div><h3>Choose a document</h3><p>Select a demo or upload a page.</p></div></div>
+          <div class="cv paired preview" id="cv" hidden>
+            <figure class="pair-panel"><figcaption>Original</figcaption><div class="layer base" id="baseL"></div></figure>
+            <figure class="pair-panel" id="detPanel" hidden><figcaption>Detected</figcaption><div class="layer det" id="detL"></div></figure>
+          </div>
+        </div>
+      </div>
+      <aside class="res" id="res" aria-label="Detection results"><h2>Inspector</h2><p>Select Analyze layout to inspect detections.</p></aside>
+    </div>
+  </div>
+</div>
+</main><footer class="foot"><div class="wrap"><span>DocVision · Phase 3 university project</span><nav aria-label="Footer"><a href="#research">Research</a><a href="#studio">Live Studio</a><a href="#limitations-references">Sources &amp; notices</a><a href="https://github.com/abdullahabutaleb/DocVision/tree/master/hosting/railway-e05">Backend source</a></nav></div></footer><script src="phase3-data.js"></script><script src="config.js"></script><script src="studio.js"></script><script src="site.js"></script></body></html>
