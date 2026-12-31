@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 270" role="img" aria-labelledby="title desc">
+  <title id="title">DocVision inference architecture</title>
+  <desc id="desc">A document is sent from Live Studio to the FastAPI E05 service. Detection boxes return to the browser. Saved demo predictions provide a separate offline path.</desc>
+  <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#cbd8df"/></pattern>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l10 5-10 5z" fill="#187a9c"/></marker></defs>
+  <rect width="1120" height="270" rx="10" fill="#e5e9ed"/>
+  <rect width="1120" height="270" rx="10" fill="url(#grid)" opacity=".65"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#132331">
+    <g fill="#f7f9fa" stroke="#9eb5c1" stroke-width="1.5">
+      <rect x="24" y="75" width="194" height="92" rx="6"/>
+      <rect x="285" y="75" width="226" height="92" rx="6"/>
+      <rect x="596" y="75" width="229" height="92" rx="6"/>
+      <rect x="886" y="75" width="210" height="92" rx="6"/>
+      <rect x="285" y="199" width="226" height="48" rx="6" stroke-dasharray="5 4"/>
+    </g>
+    <g font-size="20" font-weight="700">
+      <text x="40" y="107">Page image</text><text x="301" y="107">Live Studio</text>
+      <text x="612" y="107">FastAPI + E05</text><text x="902" y="107">Detections</text>
+    </g>
+    <g font-size="15" fill="#405665">
+      <text x="40" y="134">JPEG or PNG</text><text x="301" y="134">GitHub Pages</text>
+      <text x="612" y="134">Railway · PyTorch</text><text x="902" y="134">Boxes, labels, scores</text>
+      <text x="301" y="229">Saved demo predictions</text>
+    </g>
+    <g font-size="14" fill="#176c89"><text x="42" y="49">INPUT</text><text x="302" y="49">BROWSER</text><text x="612" y="49">LIVE API</text><text x="903" y="49">RESPONSE</text></g>
+    <g fill="none" stroke="#187a9c" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M218 121h66"/><path d="M511 121h84"/><path d="M825 121h60"/>
+      <path d="M285 223h-14q-13 0-13-13v-52q0-13 13-13h13" stroke-dasharray="5 4"/>
+    </g>
+  </g>
+</svg>
