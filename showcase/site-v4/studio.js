@@ -200,6 +200,31 @@ window.DocVisionStudio = (() => {
     } catch (error) { if (token===generation) status(error.message,'error'); }
   }
 
+  function retryDelay(ms, signal) {
+    return new Promise((resolve,reject) => {
+      const abort=()=>{clearTimeout(timer);reject(signal.reason);};
+      const timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve();},ms);
+      signal.addEventListener('abort',abort,{once:true});
+      if (signal.aborted) abort();
+    });
+  }
+
+  async function fetchWithStartupRetry(url, options, message) {
+    const delays=[1000,2000,4000,8000,12000,15000,15000];
+    for (let attempt=0; ; attempt++) {
+      let response;
+      try {
+        response=await fetch(url,options);
+        if (![502,503,504].includes(response.status) || attempt===delays.length) return response;
+        response.body?.cancel().catch(()=>{});
+      } catch (error) {
+        if (options.signal.aborted || error.name!=='TypeError' || attempt===delays.length) throw error;
+      }
+      status(message+' (retry '+(attempt+1)+' of '+delays.length+')','loading');
+      await retryDelay(delays[attempt],options.signal);
+    }
+  }
+
   async function analyze() {
     if (!file || controller) return;
     const token=++generation;
@@ -212,13 +237,15 @@ window.DocVisionStudio = (() => {
     let unavailable=false;
     try {
       if (window.DOCVISION_OFFLINE) { unavailable=true; throw Error('Offline presentation mode.'); }
-      status('Connecting to the E05 service…','loading');
-      const health=await fetch(window.DOCVISION_API_URL+'/health',{signal:request.signal});
+      status('Starting or connecting to the E05 model…','loading');
+      const health=await fetchWithStartupRetry(window.DOCVISION_API_URL+'/health',
+        {signal:request.signal},'Starting the E05 model…');
       if (!health.ok) { unavailable=true; throw Error('E05 service is unavailable.'); }
       const ready=await health.json();
       if (ready.sha256!==checkpoint || JSON.stringify(ready.classes)!==JSON.stringify(classes)) throw Error('The service does not match the frozen E05 model.');
       status('Processing document…','loading');
-      const response=await fetch(window.DOCVISION_API_URL+'/predict',{method:'POST',headers:{'Content-Type':file.type},body:file,signal:request.signal});
+      const response=await fetchWithStartupRetry(window.DOCVISION_API_URL+'/predict',
+        {method:'POST',headers:{'Content-Type':file.type},body:file,signal:request.signal},'Reconnecting to E05…');
       responseReceived=true;
       if (token!==generation) return;
       if (!response.ok) {
